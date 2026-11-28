@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
-import { RelatedPhones } from "@/components/blog/RelatedPhones";
 import { BlogCard } from "@/components/blog/BlogCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBlogPostBySlug, getBlogPosts } from "@/api/blog";
@@ -172,11 +171,6 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
             className="prose prose-slate max-w-none text-ink text-base sm:text-lg leading-relaxed space-y-6 [&>h2]:text-xl [&>h2]:sm:text-2xl [&>h2]:font-bold [&>h2]:text-ink [&>h2]:pt-4 [&>p]:leading-relaxed [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:space-y-2"
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
-
-          {/* Related Phones Widget with ABSA Scores */}
-          {post.relatedPhones && post.relatedPhones.length > 0 && (
-            <RelatedPhones phones={post.relatedPhones} />
-          )}
 
           {/* Tags Row */}
           <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-line">

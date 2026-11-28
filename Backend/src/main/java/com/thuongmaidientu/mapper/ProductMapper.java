@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
@@ -64,6 +65,12 @@ public abstract class ProductMapper {
     public ProductResponse toResponse(
             ProductEntity entity,
             List<ProductItemFeatureEntity> itemFeatures) {
+        return toResponse(entity, itemFeatures, null);
+    }
+
+    public ProductResponse toResponse(
+            ProductEntity entity,
+            List<ProductItemFeatureEntity> itemFeatures, Integer preferredVariantId) {
         ProductResponse base = toResponse(entity);
 
         String[] images = entity.getHinhAnh().split(",");
@@ -74,7 +81,7 @@ public abstract class ProductMapper {
         List<String> collections = entity.getCollections() != null ? entity.getCollections() : List.of();
         String categoryType = collections.isEmpty() ? null : collections.get(0);
 
-        List<ProductVariantResponse> variantResponses = mapVariants(entity.getListPhienBanSP());
+        List<ProductVariantResponse> variantResponses = mapVariants(entity.getListPhienBanSP(), preferredVariantId);
         ProductVariantResponse firstVariant = variantResponses.isEmpty() ? null : variantResponses.get(0);
 
         Integer price = firstVariant != null ? firstVariant.getPriceSale() : null;
@@ -140,13 +147,23 @@ public abstract class ProductMapper {
         return base;
     }
 
-    protected List<ProductVariantResponse> mapVariants(List<ProductVariantEntity> rawList) {
+    protected List<ProductVariantResponse> mapVariants(
+            List<ProductVariantEntity> rawList,
+            Integer preferredVariantId) {
         if (rawList == null || rawList.isEmpty()) {
             return List.of();
         }
+
+        Comparator<ProductVariantEntity> comparator = Comparator
+                .<ProductVariantEntity, Integer>comparing(
+                        v -> preferredVariantId != null && Objects.equals(v.getMaPhienBanSP(), preferredVariantId) ? 0
+                                : 1)
+                .thenComparing(
+                        ProductVariantEntity::getMaPhienBanSP,
+                        Comparator.nullsLast(Comparator.naturalOrder()));
+
         return rawList.stream()
-                .sorted(Comparator.comparing(ProductVariantEntity::getMaPhienBanSP,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .sorted(comparator)
                 .map(v -> {
                     Integer giaXuat = v.getGiaXuat();
                     Integer priceSale = v.getPriceSale() != null ? v.getPriceSale() : giaXuat;

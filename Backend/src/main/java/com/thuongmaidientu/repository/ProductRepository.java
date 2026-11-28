@@ -2,6 +2,7 @@ package com.thuongmaidientu.repository;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -244,7 +245,9 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>,Jp
 			@Param("minPrice") Double minPrice, @Param("maxPrice") Double maxPrice, @Param("company") Integer company,
 			@Param("search") String search);
 
-	List<ProductEntity> findByAlias(String alias);
+	Optional<ProductEntity> findByAlias(String alias);
+	
+	List<ProductEntity> findByAliasIn(List<String> aliases);
 
 	@Query(value = """
 			SELECT sp.* FROM sanpham as sp

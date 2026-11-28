@@ -13,6 +13,7 @@ import { BlogPagination } from "@/components/blog/BlogPagination";
 import { BlogSearch } from "@/components/blog/BlogSearch";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBlogPosts, getFeaturedBlogPost, getBlogCategories } from "@/api/blog";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export const metadata: Metadata = {
   title: "Tin tức & Đánh giá công nghệ thực tế (ABSA)",
@@ -123,8 +124,8 @@ async function BlogContent({ searchParams }: BlogPageProps) {
       <section aria-labelledby="articles-list-heading">
         <Container size="xl" className="space-y-8">
           {/* Header of Section + Category Filter + Search */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-4">
-            <div className="space-y-1">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4 border-b border-line pb-3.5 min-w-0">
+            <div className="space-y-0.5 shrink-0">
               <h2 id="articles-list-heading" className="text-xl sm:text-2xl font-bold text-ink">
                 {displayCategoryTitle}
               </h2>
@@ -133,32 +134,28 @@ async function BlogContent({ searchParams }: BlogPageProps) {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <BlogSearch defaultValue={searchQuery} />
-              <BlogCategoryFilter
-                categories={categories}
-                activeCategory={currentCategory}
-              />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-full sm:w-56 md:w-64 min-w-0">
+                <BlogSearch defaultValue={searchQuery} />
+              </div>
+              <div className="min-w-0 max-w-full overflow-x-auto">
+                <BlogCategoryFilter
+                  categories={categories}
+                  activeCategory={currentCategory}
+                />
+              </div>
             </div>
           </div>
 
           {/* Data States Handling: Loading, Empty, Error */}
           {!postsRes.ok ? (
-            <div
-              role="alert"
-              className="p-8 text-center rounded-[var(--radius-xl)] bg-surface border border-line space-y-4"
-            >
-              <p className="text-danger font-medium text-sm">
-                {postsRes.error || "Không thể tải dữ liệu bài viết."}
-              </p>
-              <Link
-                href="/blog"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--radius-md)] bg-brand text-ink-inverse text-sm font-semibold hover:bg-brand-hover"
-              >
-                <Icon icon={RefreshCcw} size={16} />
-                <span>Thử lại</span>
-              </Link>
-            </div>
+            <EmptyState
+              title="Không tìm thấy bài viết phù hợp"
+              description="Hãy thử tải lại trang hoặc kiểm tra kết nối mạng"
+              actionLabel="Thử lại"
+              actionHref="/blog"
+              className="my-8"
+            />
           ) : postData && postData.posts.length === 0 ? (
             <div className="p-12 text-center rounded-[var(--radius-xl)] bg-surface border border-line space-y-3">
               <div className="w-12 h-12 rounded-[var(--radius-full)] bg-surface-subtle text-ink-3 flex items-center justify-center mx-auto">

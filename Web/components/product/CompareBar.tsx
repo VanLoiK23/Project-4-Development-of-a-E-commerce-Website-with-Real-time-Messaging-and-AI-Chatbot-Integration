@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { GitCompare, X, ChevronDown, Plus, ArrowRight } from "lucide-react";
 import { useCompare } from "@/hooks/use-compare";
 import { PhonePlaceholder } from "@/mocks/phone-placeholder";
@@ -15,6 +16,7 @@ import { Icon } from "@/components/ui/Icon";
  * Supports Expanded mode and Collapsed pill mode ("So sánh (N)").
  */
 export function CompareBar() {
+  const pathname = usePathname();
   const {
     items,
     isCollapsed,
@@ -24,13 +26,22 @@ export function CompareBar() {
     maxCompare,
   } = useCompare();
 
+  // If already on the compare page, do not render floating compare bar
+  if (pathname.includes("-vs-")) {
+    return null;
+  }
+
   // If no items in compare list, do not render
   if (items.length === 0) {
     return null;
   }
 
-  // Generate target compare URL with ids parameter: /compare?ids=p1,p2,p3
-  const compareUrl = `/compare?ids=${items.map((i) => i.productId).join(",")}`;
+  // Generate target compare URL: /slug1-vs-slug2?variants=102,205
+  const slugs = items.map((i) => i.slug).join("-vs-");
+  const variantIds = items.map((i) => i.variantId || "").join(",");
+  const hasValidVariants = variantIds.replace(/,/g, "").trim().length > 0;
+  const compareUrl = `/products/compare/${slugs}${hasValidVariants ? `?variants=${variantIds}` : ""}`;
+  const canCompare = items.length >= 2;
 
   // 1. COLLAPSED STATE: Pill floating at bottom-left [cite: 4]
   if (isCollapsed) {
@@ -162,16 +173,29 @@ export function CompareBar() {
 
         {/* Compare CTA Action button */}
         <div className="w-full sm:w-auto shrink-0 flex items-center justify-end">
-          <Link href={compareUrl} className="w-full sm:w-auto">
+          {canCompare ? (
+            <Link href={compareUrl} className="w-full sm:w-auto">
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full sm:w-auto gap-2 px-5 py-2.5 font-semibold shadow-sm"
+              >
+                <span>So sánh ngay</span>
+                <Icon icon={ArrowRight} size={16} />
+              </Button>
+            </Link>
+          ) : (
             <Button
               variant="primary"
               size="md"
-              className="w-full sm:w-auto gap-2 px-5 py-2.5 font-semibold shadow-sm"
+              disabled
+              title="Chọn ít nhất 2 sản phẩm để so sánh"
+              className="w-full sm:w-auto gap-2 px-5 py-2.5 font-semibold shadow-sm opacity-60 cursor-not-allowed"
             >
-              <span>So sánh ngay</span>
+              <span>So sánh ngay (cần ≥ 2 máy)</span>
               <Icon icon={ArrowRight} size={16} />
             </Button>
-          </Link>
+          )}
         </div>
       </div>
     </aside>

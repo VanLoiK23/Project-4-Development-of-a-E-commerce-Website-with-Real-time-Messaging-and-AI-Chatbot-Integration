@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,5 +54,13 @@ public class HomeController {
 	@GetMapping("/api/slide")
 	public List<SlideResponse> fetchSlides() {
 		return new ArrayList<>(slideService.fetchSlides());
+	}
+
+	@GetMapping("/api/products/compare/{slug}")
+	public List<ProductResponse> compareProducts(@RequestParam(name = "variants", required = false) List<Integer> variantIds,
+			@PathVariable(name = "slug") String slugs) {
+		List<ProductResponse> responses = productService.fetchProductForCompare(slugs, variantIds);
+
+		return new ArrayList<>(responses);
 	}
 }

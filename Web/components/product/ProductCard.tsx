@@ -1,8 +1,15 @@
+
 "use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Heart, GitCompare, Check } from "lucide-react";
+import {
+  Heart,
+  GitCompare,
+  Check,
+  ShoppingCart,
+  Zap,
+} from "lucide-react";
 import { Product, StorageVariant, ColorSwatch } from "@/types/product";
 import { PhonePlaceholder } from "@/mocks/phone-placeholder";
 import { AspectScorePill } from "@/components/absa/AspectScorePill";
@@ -13,25 +20,38 @@ import { useCompare } from "@/hooks/use-compare";
 import { useFavorites } from "@/hooks/use-favorites";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 export interface ProductCardProps {
   product: Product;
-  matchPercent?: number; // Optional personalization match score
+  matchPercent?: number;
   className?: string;
+
+  onAddToCart?: (
+    product: Product,
+    variant: StorageVariant,
+    color?: ColorSwatch
+  ) => void;
+
+  onBuyNow?: (
+    product: Product,
+    variant: StorageVariant,
+    color?: ColorSwatch
+  ) => void;
 }
 
-/**
- * ProductCard conforming to component-guidelines.md §3.1 and user reference images.
- * Includes heart favorite toggle, storage variant selector, color swatches,
- * ABSA rating + soldCount, and Compare toggle button.
- */
 export function ProductCard({
   product,
   matchPercent,
   className,
+  onAddToCart,
+  onBuyNow,
 }: ProductCardProps) {
   const { isInCompare, addToCompare } = useCompare();
   const { isFavorite, toggleFavorite } = useFavorites();
+
+  const authContext = useAuth();
+  const auth = authContext?.auth ?? { isAuthenticated: false, user: null };
 
   const [selectedVariant, setSelectedVariant] = useState<StorageVariant>(
     product.variants[0] || {
@@ -52,14 +72,20 @@ export function ProductCard({
   const isFavorited = isFavorite(product.id);
   const isCompared = isInCompare(product.id);
 
-  const handleSelectVariant = (e: React.MouseEvent, variant: StorageVariant) => {
+  const handleSelectVariant = (
+    e: React.MouseEvent,
+    variant: StorageVariant
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     setSelectedVariant(variant);
     setSelectedColor(variant.colors[0]);
   };
 
-  const handleSelectColor = (e: React.MouseEvent, color: ColorSwatch) => {
+  const handleSelectColor = (
+    e: React.MouseEvent,
+    color: ColorSwatch
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     setSelectedColor(color);
@@ -74,11 +100,26 @@ export function ProductCard({
   const handleToggleCompare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
     addToCompare(
       product,
       selectedVariant.storageLabel,
       selectedColor?.name
     );
+  };
+
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    onAddToCart?.(product, selectedVariant, selectedColor);
+  };
+
+  const handleBuyNow = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    onBuyNow?.(product, selectedVariant, selectedColor);
   };
 
   return (
@@ -88,7 +129,7 @@ export function ProductCard({
         className
       )}
     >
-      {/* Top action row: Badges on left, Heart on right */}
+      {/* Top action row */}
       <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
         <div className="flex flex-col gap-1 items-start pointer-events-auto">
           {matchPercent !== undefined && matchPercent > 0 && (
@@ -96,7 +137,6 @@ export function ProductCard({
           )}
         </div>
 
-        {/* Heart Favorite Button */}
         <button
           type="button"
           onClick={handleToggleFavorite}
@@ -122,12 +162,11 @@ export function ProductCard({
         </button>
       </div>
 
-      {/* Main product link wrapping visual & title */}
+      {/* Product image and title */}
       <Link
         href={`/products/${product.slug}`}
         className="flex flex-col flex-1 p-4 pb-0 focus-visible:outline-2 focus-visible:outline-brand rounded-t-xl"
       >
-        {/* Phone 1:1 Image Container */}
         <div className="w-full aspect-square mb-3 flex items-center justify-center overflow-hidden">
           {product.image ? (
             <img
@@ -136,11 +175,14 @@ export function ProductCard({
               className="h-full w-full object-cover rounded-lg"
             />
           ) : (
-            <PhonePlaceholder brand={product.brand} name={product.name} />
+            <PhonePlaceholder
+              brand={product.brand}
+              name={product.name}
+            />
           )}
         </div>
 
-        {/* Hardware micro-chips row */}
+        {/* Hardware specs */}
         <div className="flex flex-wrap gap-1.5 mb-2.5">
           {product.keySpecs.map((spec, i) => (
             <span
@@ -152,19 +194,22 @@ export function ProductCard({
           ))}
         </div>
 
-        {/* Product Title */}
         <h3 className="text-sm sm:text-base font-semibold text-ink line-clamp-2 min-h-[44px] group-hover:text-brand-hover transition-colors leading-snug">
           {product.name}
         </h3>
       </Link>
 
-      {/* Interactive variant & color controls (outside <a>) */}
+      {/* Variant and color selection */}
       <div className="px-4 py-2 space-y-2.5">
-        {/* Storage variant pills */}
         {product.variants.length > 1 && (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Chọn dung lượng">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="radiogroup"
+            aria-label="Chọn dung lượng"
+          >
             {product.variants.map((v) => {
               const active = v.id === selectedVariant.id;
+
               return (
                 <button
                   key={v.id}
@@ -188,39 +233,46 @@ export function ProductCard({
         )}
 
         {/* Color swatches */}
-        {selectedVariant.colors && selectedVariant.colors.length > 0 && (
-          <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Chọn màu sắc">
-            {selectedVariant.colors.map((color) => {
-              const active = selectedColor?.key === color.key;
-              return (
-                <button
-                  key={color.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={(e) => handleSelectColor(e, color)}
-                  title={color.name}
-                  className={cn(
-                    "w-5 h-5 rounded-full border transition-all cursor-pointer relative flex items-center justify-center",
-                    color.tokenOrClass,
-                    active
-                      ? "border-brand ring-2 ring-brand/30 scale-110"
-                      : "border-line hover:scale-105"
-                  )}
-                >
-                  <span className="sr-only">{color.name}</span>
-                </button>
-              );
-            })}
-            {selectedColor && (
-              <span className="text-[11px] text-ink-3 truncate max-w-[100px] ml-1">
-                {selectedColor.name}
-              </span>
-            )}
-          </div>
-        )}
+        {selectedVariant.colors &&
+          selectedVariant.colors.length > 0 && (
+            <div
+              className="flex items-center gap-1.5"
+              role="radiogroup"
+              aria-label="Chọn màu sắc"
+            >
+              {selectedVariant.colors.map((color) => {
+                const active = selectedColor?.key === color.key;
 
-        {/* Price Row */}
+                return (
+                  <button
+                    key={color.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={(e) => handleSelectColor(e, color)}
+                    title={color.name}
+                    className={cn(
+                      "w-5 h-5 rounded-full border transition-all cursor-pointer relative flex items-center justify-center",
+                      color.tokenOrClass,
+                      active
+                        ? "border-brand ring-2 ring-brand/30 scale-110"
+                        : "border-line hover:scale-105"
+                    )}
+                  >
+                    <span className="sr-only">{color.name}</span>
+                  </button>
+                );
+              })}
+
+              {selectedColor && (
+                <span className="text-[11px] text-ink-3 truncate max-w-[100px] ml-1">
+                  {selectedColor.name}
+                </span>
+              )}
+            </div>
+          )}
+
+        {/* Price */}
         <PriceBlock
           price={selectedVariant.price}
           originalPrice={selectedVariant.originalPrice}
@@ -228,47 +280,96 @@ export function ProductCard({
           size="sm"
         />
 
-        {/* Rating and Sold count */}
+        {/* Rating and sold count */}
         <div className="flex items-center justify-between text-xs pt-1 border-t border-line/50">
           <AspectScorePill
             score={product.absaOverall.score}
             size="sm"
           />
+
           <span className="text-[11px] text-ink-3 font-medium">
             {formatSoldCount(product.soldCount)}
           </span>
         </div>
       </div>
 
-      {/* Card Footer Actions */}
-      <div className="p-4 pt-2 mt-auto border-t border-line/60 flex items-center justify-between gap-2">
-        <Link
-          href={`/products/${product.slug}`}
-          className="text-xs font-semibold text-ink-2 hover:text-ink underline-offset-4 hover:underline py-1"
-        >
-          Chi tiết
-        </Link>
+      {/* Footer */}
+      <div className="p-4 pt-2 mt-auto border-t border-line/60 space-y-3">
 
-        {/* Compare button */}
-        <button
-          type="button"
-          onClick={handleToggleCompare}
-          aria-pressed={isCompared}
-          className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 cursor-pointer border",
-            "focus-visible:outline-2 focus-visible:outline-brand",
-            isCompared
-              ? "bg-brand text-ink-inverse border-brand font-semibold shadow-xs"
-              : "bg-surface border-line text-ink-2 hover:bg-surface-subtle hover:text-ink"
-          )}
-        >
-          <Icon
-            icon={isCompared ? Check : GitCompare}
-            size={14}
-            className={isCompared ? "text-ink-inverse" : "text-ink-2"}
-          />
-          <span>{isCompared ? "Đã thêm so sánh" : "+ So sánh"}</span>
-        </button>
+        {/* Detail and Compare */}
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href={`/products/${product.slug}`}
+            className="text-xs font-semibold text-ink-2 hover:text-ink underline-offset-4 hover:underline py-1"
+          >
+            Chi tiết
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleToggleCompare}
+            aria-pressed={isCompared}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 cursor-pointer border",
+              "focus-visible:outline-2 focus-visible:outline-brand",
+              isCompared
+                ? "bg-brand text-ink-inverse border-brand font-semibold shadow-xs"
+                : "bg-surface border-line text-ink-2 hover:bg-surface-subtle hover:text-ink"
+            )}
+          >
+            <Icon
+              icon={isCompared ? Check : GitCompare}
+              size={14}
+              className={isCompared ? "text-ink-inverse" : "text-ink-2"}
+            />
+            <span>
+              {isCompared ? "Đã thêm so sánh" : "So sánh"}
+            </span>
+          </button>
+        </div>
+
+        {auth.isAuthenticated && (
+          <>
+            {/* Shopping actions */}
+            <div className="grid grid-cols-2 gap-2">
+              {/* Add to cart */}
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={!onAddToCart || !selectedVariant.inStock || !auth.isAuthenticated}
+                className={cn(
+                  "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line",
+                  "bg-surface text-ink-2 text-xs sm:text-sm font-semibold",
+                  "hover:bg-surface-subtle hover:border-brand hover:text-brand",
+                  "transition-all duration-200 cursor-pointer",
+                  "focus-visible:outline-2 focus-visible:outline-brand",
+                  "disabled:opacity-50 disabled:cursor-not-allowed"
+                )}
+              >
+                <ShoppingCart size={16} />
+                <span>+ Giỏ hàng</span>
+              </button>
+
+              {/* Buy now */}
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={!onBuyNow || !selectedVariant.inStock || !auth.isAuthenticated}
+                className={cn(
+                  "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg",
+                  "bg-brand text-ink-inverse text-xs sm:text-sm font-semibold",
+                  "hover:bg-brand-hover hover:shadow-sm",
+                  "transition-all duration-200 cursor-pointer",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                  "disabled:opacity-50 disabled:cursor-not-allowed"
+                )}
+              >
+                <Zap size={16} />
+                <span>Mua ngay</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </article>
   );
