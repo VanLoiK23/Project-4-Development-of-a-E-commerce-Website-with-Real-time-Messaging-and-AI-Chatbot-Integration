@@ -29,49 +29,51 @@ export function AboutStory({ className }: AboutStoryProps) {
   ];
 
   return (
-    <section aria-labelledby="about-story-heading" className={cn("py-12 sm:py-16", className)}>
+    <section
+      aria-labelledby="about-story-heading"
+      className={cn("py-14 sm:py-20", className)}
+    >
       <Container size="xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
           {/* Left Visual Highlight Card */}
           <div className="lg:col-span-5 relative flex flex-col">
-            <div className="relative rounded-[var(--radius-xl)] bg-brand text-ink-inverse p-8 sm:p-10 shadow-[var(--shadow-lg)] flex flex-col justify-between flex-1 space-y-6 overflow-hidden">
-              <div className="space-y-6">
-                <div className="w-12 h-12 rounded-[var(--radius-lg)] bg-brand-hover border border-line/20 flex items-center justify-center text-ai">
-                  <Icon icon={Award} size={24} />
+            <div className="relative rounded-[var(--radius-xl)] overflow-hidden flex flex-col justify-between flex-1 p-8 sm:p-10 shadow-[var(--shadow-xl)] bg-gradient-to-br from-brand via-brand to-brand/80">
+              {/* Decorative circle */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-ai/20 blur-2xl"
+              />
+
+              <div className="space-y-6 relative z-10">
+                <div className="w-14 h-14 rounded-[var(--radius-lg)] bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-inner">
+                  <Icon icon={Award} size={26} />
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-xs uppercase tracking-widest text-[var(--color-text-subtle)] font-semibold">
-                    Tầm nhìn & Đột phá
+                  <span className="text-xs uppercase tracking-widest text-white/60 font-semibold">
+                    Tầm nhìn &amp; Đột phá
                   </span>
-                  <h3 className="text-2xl font-bold leading-snug">
+                  <h3 className="text-2xl sm:text-3xl font-bold leading-snug text-white">
                     Đánh giá đúng thực tế, mua đúng nhu cầu
                   </h3>
                 </div>
 
-                <p className="text-sm text-[var(--color-text-subtle)] leading-relaxed">
-                  Người tiêu dùng Việt Nam xứng đáng nhận được thông tin trung thực, không bị chi phối bởi các chiến dịch tiếp thị rầm rộ hay những bài review chung chung.
+                <p className="text-sm text-white/70 leading-relaxed">
+                  Người tiêu dùng Việt Nam xứng đáng nhận được thông tin trung
+                  thực, không bị chi phối bởi các chiến dịch tiếp thị rầm rộ hay
+                  những bài review chung chung.
                 </p>
               </div>
 
-              {/* Stat callout */}
-              <div className="pt-6 border-t border-brand-hover grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-ink-inverse">
-                    5.000+
-                  </p>
-                  <p className="text-xs text-[var(--color-text-subtle)] mt-1">
-                    Đánh giá đã phân tích ABSA
-                  </p>
-                </div>
-                <div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-ai">
-                    98.5%
-                  </p>
-                  <p className="text-xs text-[var(--color-text-subtle)] mt-1">
-                    Độ chính xác mô hình học máy
-                  </p>
-                </div>
+              {/* Decorative bottom bar */}
+              <div className="relative z-10 mt-8 pt-6 border-t border-white/20">
+                <p className="text-xs text-white/50 italic">
+                  "Dữ liệu trung thực là nền tảng của quyết định đúng đắn."
+                </p>
               </div>
             </div>
           </div>
@@ -79,14 +81,22 @@ export function AboutStory({ className }: AboutStoryProps) {
           {/* Right Narrative & Commitments */}
           <div className="lg:col-span-7 space-y-6">
             <div className="space-y-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-ink-2">
+              <span className="inline-block text-xs font-bold uppercase tracking-wider text-brand px-3 py-1 rounded-[var(--radius-full)] bg-brand/10 border border-brand/20">
                 Sứ mệnh của chúng tôi
               </span>
-              <h2 id="about-story-heading" className="text-2xl sm:text-3xl font-bold text-ink">
-                Hệ thống bán lẻ điện thoại lấy minh bạch dữ liệu làm trọng tâm
+              <h2
+                id="about-story-heading"
+                className="text-2xl sm:text-3xl font-bold text-ink"
+              >
+                Hệ thống bán lẻ điện thoại lấy{" "}
+                <span className="text-brand">minh bạch dữ liệu</span> làm trọng
+                tâm
               </h2>
               <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
-                Khi chọn mua một chiếc smartphone, mỗi người có một ưu tiên khác nhau: một tài xế công nghệ cần pin trâu và GPS nhạy; một game thủ cần màn hình tần số quét cao và tản nhiệt mát mẻ; một người sáng tạo nội dung cần camera chụp thiếu sáng ấn tượng.
+                Khi chọn mua một chiếc smartphone, mỗi người có một ưu tiên khác
+                nhau: một tài xế công nghệ cần pin trâu và GPS nhạy; một game thủ
+                cần màn hình tần số quét cao và tản nhiệt mát mẻ; một người sáng
+                tạo nội dung cần camera chụp thiếu sáng ấn tượng.
               </p>
             </div>
 
@@ -94,13 +104,17 @@ export function AboutStory({ className }: AboutStoryProps) {
               {commitments.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-[var(--radius-lg)] bg-surface border border-line space-y-1.5 shadow-[var(--shadow-sm)]"
+                  className="group p-4 rounded-[var(--radius-lg)] bg-surface border border-line space-y-2 shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:border-brand/30 hover:bg-brand/[0.02] transition-all duration-200 cursor-default"
                 >
-                  <div className="flex items-center gap-2">
-                    <Icon icon={CheckCircle2} size={18} className="text-pos shrink-0" />
-                    <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+                  <div className="flex items-start gap-2.5">
+                    <div className="mt-0.5 shrink-0 w-6 h-6 rounded-full bg-pos/10 flex items-center justify-center group-hover:bg-pos/20 transition-colors duration-200">
+                      <Icon icon={CheckCircle2} size={14} className="text-pos" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-ink group-hover:text-brand transition-colors duration-200">
+                      {item.title}
+                    </h3>
                   </div>
-                  <p className="text-xs text-ink-2 leading-relaxed pl-6.5">
+                  <p className="text-xs text-ink-2 leading-relaxed pl-8">
                     {item.desc}
                   </p>
                 </div>

@@ -10,11 +10,15 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -408,8 +412,11 @@ public class ProductServiceImpl implements ProductService {
 
 	@Override
 	public List<ProductDTO> findByAlias(String alias) {
-		List<ProductEntity> entities = productRepository.findByAlias(alias);
-		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+		// List<ProductEntity> entities = productRepository.findByAlias(alias);
+		// return
+		// entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+
+		return List.of();
 	}
 
 	@Override
@@ -472,5 +479,91 @@ public class ProductServiceImpl implements ProductService {
 			case "reviews" -> Sort.by(Sort.Direction.DESC, "soLuongDanhGia").and(Sort.by(Sort.Direction.ASC, "id"));
 			default -> Sort.by(Sort.Direction.DESC, "soLuongBan").and(Sort.by(Sort.Direction.ASC, "id")); // popular
 		};
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProductResponse> fetchProductForCompare(String slugs, List<Integer> variantIds) {
+		String[] slugStrings = slugs.split("-vs-");
+
+		if (slugStrings.length < 2 || slugStrings.length > 3) {
+			throw new IllegalArgumentException(
+					"Chỉ được so sánh từ 2 đến 3 sản phẩm");
+		}
+
+		Set<String> uniqueSlugs = new HashSet<>(
+				Arrays.asList(slugStrings));
+
+		if (uniqueSlugs.size() != slugStrings.length) {
+			throw new IllegalArgumentException(
+					"Sản phẩm cần so sánh không được trùng lặp");
+		}
+
+		if (!variantIds.isEmpty() && variantIds.size() != slugStrings.length) {
+			throw new IllegalArgumentException(
+					"Số lượng Version ID phải tương ứng với số lượng sản phẩm");
+		}
+
+		List<ProductEntity> productEntities = productRepository.findByAliasIn(
+				Arrays.asList(slugStrings));
+
+		Map<String, ProductEntity> productMap = productEntities.stream()
+				.collect(Collectors.toMap(
+						ProductEntity::getAlias,
+						Function.identity())); // select productEntity self
+
+		// Sort by order URL
+		List<ProductEntity> orderedProducts = new ArrayList<>();
+
+		for (String slug : slugStrings) {
+			ProductEntity product = productMap.get(slug);
+
+			if (product == null) {
+				throw new IllegalArgumentException(
+						"Không tìm thấy sản phẩm: " + slug);
+			}
+
+			orderedProducts.add(product);
+		}
+
+		List<ProductResponse> result = new ArrayList<>();
+
+		for (int i = 0; i < orderedProducts.size(); i++) {
+			ProductEntity product = orderedProducts.get(i);
+
+			Integer variantId = variantIds.isEmpty()
+					? null
+					: variantIds.get(i);
+
+			List<ProductVariantEntity> variants = new ArrayList<>(
+					product.getListPhienBanSP());
+
+			// display product variants first
+			if (variantId != null) {
+				int selectedIndex = -1;
+
+				for (int j = 0; j < variants.size(); j++) {
+					if (variants.get(j).getMaPhienBanSP().equals(variantId)) {
+						selectedIndex = j;
+						break;
+					}
+				}
+
+				if (selectedIndex != -1) {
+					ProductVariantEntity selectedVariant = variants.remove(selectedIndex);
+					variants.add(0, selectedVariant);
+				}
+			}
+
+			product.setListPhienBanSP(variants);
+
+			ProductResponse dto = productMapper.toResponse(
+					product,
+					List.of(), variantId);
+
+			result.add(dto);
+		}
+
+		return result;
 	}
 }

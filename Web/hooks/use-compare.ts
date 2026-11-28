@@ -12,6 +12,7 @@ export interface CompareItem {
   price: number;
   storageLabel: string;
   colorName: string;
+  variantId?: string | number;
   absaOverall: {
     score: number;
     sentiment: string;
@@ -141,6 +142,7 @@ export function useCompare() {
         price: activeVariant ? activeVariant.price : product.price,
         storageLabel: activeVariant ? activeVariant.storageLabel : "256 GB",
         colorName: activeColor ? activeColor.name : "Tiêu chuẩn",
+        variantId: activeVariant?.id,
         absaOverall: product.absaOverall,
       };
 
@@ -182,6 +184,17 @@ export function useCompare() {
     notifyChange();
   }, [isCollapsed]);
 
+  const setCompareList = useCallback((newItems: CompareItem[]) => {
+    setErrorMessage(null);
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(newItems.slice(0, MAX_COMPARE))
+      );
+    } catch {}
+    notifyChange();
+  }, []);
+
   const isInCompare = useCallback(
     (productId: string) => items.some((item) => item.productId === productId),
     [items]
@@ -194,6 +207,7 @@ export function useCompare() {
     addToCompare,
     removeFromCompare,
     clearCompare,
+    setCompareList,
     toggleCollapse,
     isInCompare,
     maxCompare: MAX_COMPARE,

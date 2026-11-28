@@ -21,8 +21,12 @@ export function getApiBaseUrl(): string {
     (typeof window === "undefined"
       ? process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_BACKEND_URL
       : process.env.NEXT_PUBLIC_BACKEND_URL) || "http://localhost:8080/api/";
+
   if (!url.endsWith("/")) {
     url += "/";
+  }
+  if (!url.endsWith("/api/")) {
+    url = url.replace(/\/+$/, "") + "/api/";
   }
   return url;
 }
@@ -191,7 +195,7 @@ export async function getHomeData(
 
 /**
  * Fetches recommendations for the "Dành cho bạn" rail.
- * Calls backend endpoint GET /api/products/recomment.
+ * Calls backend endpoint GET /api/products/recommend.
  * If not implemented or fails, gracefully returns an empty list.
  */
 export async function getRecommendations(
@@ -207,8 +211,8 @@ export async function getRecommendations(
   const baseUrl = getApiBaseUrl();
 
   try {
-    // Attempt to call /api/products/recomment (or fallback to /api/products/recommend)
-    const res = await fetch(`${baseUrl}products/recomment`, {
+    // Attempt to call /api/products/recommend (or fallback to /api/products/recommend)
+    const res = await fetch(`${baseUrl}products/recommend`, {
       cache: "no-store",
     }).catch(() => null);
 

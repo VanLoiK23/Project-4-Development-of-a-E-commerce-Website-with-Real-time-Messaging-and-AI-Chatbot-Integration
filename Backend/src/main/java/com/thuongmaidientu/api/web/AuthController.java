@@ -57,14 +57,14 @@ public class AuthController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerAccount(request));
 	}
 
-	@PostMapping("send-otp-check-email")
+	@PostMapping("/send-otp-check-email")
 	public ResponseEntity<?> sendOTP(@RequestBody @Valid ValidateRequestDTO request) {
 		boolean isSuccess = authService.generateOTPAndSendMail(request.getEmail());
 
 		return ResponseEntity.ok(Map.of("isSuccess", isSuccess));
 	}
 
-	@PostMapping("verify-otp")
+	@PostMapping("/verify-otp")
 	public ResponseEntity<?> confirmEmailValid(@RequestBody @Valid ValidateRequestDTO request) {
 		if (request.getOtp() == null || request.getOtp().isBlank()) {
 			throw new IllegalArgumentException("OTP is required !");
@@ -82,7 +82,7 @@ public class AuthController {
 		return ResponseEntity.ok(authService.findAccount(user.getEmail()));
 	}
 
-	@PostMapping("forgot-password")
+	@PostMapping("/forgot-password")
 	public ResponseEntity<?> sendEmailForgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
 
 		boolean success = authService.generateTokenAndSendMailReset(request.getEmail());
@@ -90,7 +90,7 @@ public class AuthController {
 		return ResponseEntity.ok(Map.of("success", success));
 	}
 
-	@PostMapping("reset-password")
+	@PostMapping("/reset-password")
 	public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
 
 		boolean success = authService.resetPassword(request.getToken(), request.getPassword());

@@ -69,15 +69,20 @@ public interface ProductService {
 
 	List<String> findByAlphabet(String keyword);
 
-	List<ProductDTO> filterProducts(String promo, Integer star, Double minPrice, Double maxPrice,Integer company,String search, Pageable pageable);
-	
-	Integer countFilterProducts(String promo, Integer star, Double minPrice, Double maxPrice,Integer company,String search);
+	List<ProductDTO> filterProducts(String promo, Integer star, Double minPrice, Double maxPrice, Integer company,
+			String search, Pageable pageable);
+
+	Integer countFilterProducts(String promo, Integer star, Double minPrice, Double maxPrice, Integer company,
+			String search);
 
 	List<ProductDTO> findByAlias(String alias);
-	
+
 	ProductDTO getProductByIdVersionProduct(Integer maPB);
-	
+
 	ProductDTO findInfoProductForOrderInWeb(Integer maPB);
 
 	Page<ProductResponse> getProductsPage(ProductFilterRequest filter);
+
+	List<ProductResponse> fetchProductForCompare(String slugs, List<Integer> variantIds);
+
 }

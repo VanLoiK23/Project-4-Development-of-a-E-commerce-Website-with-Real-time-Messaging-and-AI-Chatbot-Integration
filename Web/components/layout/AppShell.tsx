@@ -1,7 +1,6 @@
 import React from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { BottomNav } from "@/components/layout/BottomNav";
 import { CompareBar } from "@/components/product/CompareBar";
 import { ConsentBanner } from "@/components/home/ConsentBanner";
 import { ChatWidget } from "@/components/chat/ChatWidget";
@@ -41,9 +40,6 @@ export function AppShell({
 
       {/* Global Footer */}
       <Footer />
-
-      {/* Bottom Nav for mobile/tablet (<1024px) */}
-      <BottomNav />
 
       {/* Persistent Compare Bar (Floating at bottom, max 3 items) */}
       <CompareBar />
