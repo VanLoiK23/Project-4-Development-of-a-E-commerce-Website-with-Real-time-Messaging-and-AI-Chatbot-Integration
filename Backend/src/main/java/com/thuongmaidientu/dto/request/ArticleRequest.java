@@ -14,6 +14,7 @@ public class ArticleRequest {
     private String title;
     private String sortDesc;
     private String image;
+    private String category;
     private String details;
     private java.util.Date createAt;
     private Integer status;

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { Clock, Calendar, ArrowRight, Sparkles, Newspaper } from "lucide-react";
+import Image from "next/image";
+import { Clock, Calendar, ArrowRight, Sparkles } from "lucide-react";
 import { BlogPost } from "@/types/blog";
 import { formatDate } from "@/lib/formatters";
 import { Icon } from "@/components/ui/Icon";
@@ -21,18 +22,13 @@ export function FeaturedPostCard({ post, className }: FeaturedPostCardProps) {
     >
       {/* Cover Image Container */}
       <div className="lg:col-span-6 relative min-h-[260px] sm:min-h-[320px] lg:min-h-[380px] w-full rounded-[var(--radius-lg)] overflow-hidden bg-surface-subtle border border-line flex items-center justify-center">
-        {/* Placeholder Graphic for Blog Cover */}
-        <div className="absolute inset-0 bg-gradient-to-br from-surface-subtle to-line/40 flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-14 h-14 rounded-[var(--radius-full)] bg-surface flex items-center justify-center shadow-[var(--shadow-sm)] mb-3 text-brand">
-            <Icon icon={Newspaper} size={28} />
-          </div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-ink-2">
-            Bài viết tiêu điểm
-          </span>
-          <span className="text-sm font-medium text-ink mt-1 max-w-xs line-clamp-2">
-            {post.category}
-          </span>
-        </div>
+        <Image
+          src={post.coverImage}
+          alt={post.title}
+          fill
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          className="object-cover"
+        />
 
         {/* Badge Overlay */}
         <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-full)] bg-brand text-ink-inverse text-xs font-semibold shadow-[var(--shadow-sm)]">

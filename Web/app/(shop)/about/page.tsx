@@ -2,9 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { AboutHero } from "@/components/about/AboutHero";
 import { AboutStory } from "@/components/about/AboutStory";
-import { AboutPartners } from "@/components/about/AboutPartners";
-import { AboutTechnology } from "@/components/about/AboutTechnology";
-import { AboutStoreInfo } from "@/components/about/AboutStoreInfo";
+import { AboutDetails } from "@/components/about/AboutDetails";
 
 export const metadata: Metadata = {
   title: "Giới thiệu & Công nghệ ABSA | Phone Store",
@@ -15,20 +13,9 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="space-y-4">
-      {/* 1. Hero Section */}
       <AboutHero />
-
-      {/* 2. Story & Core Commitments */}
       <AboutStory />
-
-      {/* 3. Official Brand Partners Ribbon */}
-      <AboutPartners />
-
-      {/* 4. Deep-Dive ABSA & Recommendation Technology */}
-      <AboutTechnology />
-
-      {/* 5. Store Details & Contact CTA */}
-      <AboutStoreInfo />
+      <AboutDetails />
     </div>
   );
 }

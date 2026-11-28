@@ -20,6 +20,14 @@ import com.thuongmaidientu.entity.ArticleEntity;
 import com.thuongmaidientu.repository.ArticleRepository;
 import com.thuongmaidientu.service.ArticleService;
 
+import com.thuongmaidientu.dto.response.BlogCategoryResponse;
+import com.thuongmaidientu.exception.ResourceNotFoundException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import java.text.Normalizer;
+import java.util.regex.Pattern;
+
 @Service
 public class ArticleServiceImpl implements ArticleService {
 	@Autowired
@@ -143,6 +151,87 @@ public class ArticleServiceImpl implements ArticleService {
 	public Page<ArticleResponse> fetchAritcles(Pageable pageable) {
 		Page<ArticleEntity> entities = articleRepository.findAll(pageable);
 
+		return entities.map(articleMapper::toResponse);
+	}
+
+	@Override
+	public Page<ArticleResponse> getPublicArticles(Pageable pageable) {
+		Page<ArticleEntity> entities = articleRepository.findByStatusAndTrash(1, "active", pageable);
+		return entities.map(articleMapper::toResponse);
+	}
+
+	@Override
+	public ArticleResponse getFeaturedArticle() {
+		Pageable topOne = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createAt", "id"));
+		Page<ArticleEntity> page = articleRepository.findByStatusAndTrash(1, "active", topOne);
+		if (page.hasContent()) {
+			return articleMapper.toResponse(page.getContent().get(0));
+		}
+		throw new ResourceNotFoundException("No featured article found");
+	}
+
+	@Override
+	public ArticleResponse getArticleBySlug(String slug) {
+		ArticleEntity entity = articleRepository.findBySlugAndStatusAndTrash(slug, 1, "active")
+				.orElseThrow(() -> new ResourceNotFoundException("Article not found with slug: " + slug));
+		return articleMapper.toResponse(entity);
+	}
+
+	public static String toSlug(String input) {
+		if (input == null) return "";
+		String normalized = Normalizer.normalize(input, Normalizer.Form.NFD);
+		Pattern pattern = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+		String result = pattern.matcher(normalized).replaceAll("")
+				.replace('đ', 'd').replace('Đ', 'D')
+				.toLowerCase()
+				.replaceAll("[^a-z0-9]+", "-")
+				.replaceAll("^-|-$", "");
+		return result;
+	}
+
+	@Override
+	public List<BlogCategoryResponse> getCategories() {
+		List<Object[]> counts = articleRepository.countArticlesByCategory(1, "active");
+		return counts.stream().map(row -> {
+			String name = (String) row[0];
+			Long count = (Long) row[1];
+			String slug = toSlug(name);
+			return BlogCategoryResponse.builder()
+					.name(name)
+					.slug(slug)
+					.count(count)
+					.build();
+		}).collect(Collectors.toList());
+	}
+
+	@Override
+	public Page<ArticleResponse> getArticlesByCategory(String category, Pageable pageable) {
+		// 1. Try exact/case-insensitive match first (e.g. category="Đánh giá chi tiết")
+		Page<ArticleEntity> entities = articleRepository.findByCategoryIgnoreCaseAndStatusAndTrash(category, 1, "active", pageable);
+		if (entities.hasContent()) {
+			return entities.map(articleMapper::toResponse);
+		}
+
+		// 2. If no direct match (e.g. user passed slug like "danh-gia-chi-tiet"), find category by matching slug
+		List<String> distinctCategories = articleRepository.findDistinctCategories(1, "active");
+		String targetCategory = null;
+		for (String cat : distinctCategories) {
+			if (toSlug(cat).equalsIgnoreCase(category) || cat.equalsIgnoreCase(category)) {
+				targetCategory = cat;
+				break;
+			}
+		}
+
+		if (targetCategory != null) {
+			entities = articleRepository.findByCategoryIgnoreCaseAndStatusAndTrash(targetCategory, 1, "active", pageable);
+		}
+
+		return entities.map(articleMapper::toResponse);
+	}
+
+	@Override
+	public Page<ArticleResponse> searchArticles(String keyword, Pageable pageable) {
+		Page<ArticleEntity> entities = articleRepository.searchArticles(keyword != null ? keyword.trim() : "", 1, "active", pageable);
 		return entities.map(articleMapper::toResponse);
 	}
 }

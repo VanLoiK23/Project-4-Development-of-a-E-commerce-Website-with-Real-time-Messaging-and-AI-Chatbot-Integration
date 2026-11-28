@@ -1,6 +1,7 @@
 package com.thuongmaidientu.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,24 @@ public interface ArticleRepository extends JpaRepository<ArticleEntity, Long> {
 	List<ArticleEntity> findByTrash(String trash);
 
 	long countByTrash(String trash);
+
+	Page<ArticleEntity> findByStatusAndTrash(Integer status, String trash, Pageable pageable);
+
+	Optional<ArticleEntity> findBySlugAndStatusAndTrash(String slug, Integer status, String trash);
+
+	Page<ArticleEntity> findByCategoryIgnoreCaseAndStatusAndTrash(String category, Integer status, String trash, Pageable pageable);
+
+	@Query("SELECT a FROM ArticleEntity a WHERE a.status = :status AND a.trash = :trash AND (LOWER(a.category) = LOWER(:category) OR LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(a.category, 'à','a'), 'á','a'), 'ả','a'), 'ã','a'), 'ạ','a'), 'ă','a'), 'ằ','a'), 'ắ','a'), 'ẳ','a'), 'ẵ','a'), 'ặ','a'), 'â','a'), 'ầ','a'), 'ấ','a'), 'ẩ','a'), 'ẫ','a'), 'ậ','a')) LIKE LOWER(CONCAT('%', :category, '%')))")
+	Page<ArticleEntity> filterByCategoryFlexible(@Param("category") String category, @Param("status") Integer status, @Param("trash") String trash, Pageable pageable);
+
+	@Query("SELECT a FROM ArticleEntity a WHERE a.status = :status AND a.trash = :trash AND (LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.sortDesc) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+	Page<ArticleEntity> searchArticles(@Param("keyword") String keyword, @Param("status") Integer status, @Param("trash") String trash, Pageable pageable);
+
+	@Query("SELECT DISTINCT a.category FROM ArticleEntity a WHERE a.status = :status AND a.trash = :trash AND a.category IS NOT NULL AND TRIM(a.category) != ''")
+	List<String> findDistinctCategories(@Param("status") Integer status, @Param("trash") String trash);
+
+	@Query("SELECT a.category, COUNT(a) FROM ArticleEntity a WHERE a.status = :status AND a.trash = :trash AND a.category IS NOT NULL AND TRIM(a.category) != '' GROUP BY a.category")
+	List<Object[]> countArticlesByCategory(@Param("status") Integer status, @Param("trash") String trash);
 
 	@Query("SELECT p.id FROM ArticleEntity p WHERE p.title = :title")
 	Integer selectIdByValue(@Param("title") String title);

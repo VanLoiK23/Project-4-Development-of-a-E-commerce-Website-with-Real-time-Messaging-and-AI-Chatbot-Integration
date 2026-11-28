@@ -9,6 +9,8 @@ import { FeaturedPostCard } from "@/components/blog/FeaturedPostCard";
 import { BlogCard } from "@/components/blog/BlogCard";
 import { BlogCategoryFilter } from "@/components/blog/BlogCategoryFilter";
 import { BlogNewsletter } from "@/components/blog/BlogNewsletter";
+import { BlogPagination } from "@/components/blog/BlogPagination";
+import { BlogSearch } from "@/components/blog/BlogSearch";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBlogPosts, getFeaturedBlogPost, getBlogCategories } from "@/api/blog";
 
@@ -69,6 +71,14 @@ async function BlogContent({ searchParams }: BlogPageProps) {
   const featuredPost = featuredRes.ok ? featuredRes.data : null;
   const postData = postsRes.ok ? postsRes.data : null;
 
+  // Find human-readable category name if currentCategory is a slug
+  const matchedCategory = categories.find(
+    (c) => c.slug.toLowerCase() === currentCategory.toLowerCase()
+  );
+  const displayCategoryTitle = currentCategory === "all"
+    ? "Tất cả bài viết"
+    : `Chuyên mục: ${matchedCategory ? matchedCategory.name : currentCategory}`;
+
   return (
     <div className="py-8 sm:py-12 space-y-12 sm:space-y-16">
       {/* Hero Section */}
@@ -112,21 +122,24 @@ async function BlogContent({ searchParams }: BlogPageProps) {
       {/* Filter & Main Grid Section */}
       <section aria-labelledby="articles-list-heading">
         <Container size="xl" className="space-y-8">
-          {/* Header of Section + Category Filter */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line pb-4">
+          {/* Header of Section + Category Filter + Search */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-4">
             <div className="space-y-1">
               <h2 id="articles-list-heading" className="text-xl sm:text-2xl font-bold text-ink">
-                {currentCategory === "all" ? "Tất cả bài viết" : `Chuyên mục: ${currentCategory}`}
+                {displayCategoryTitle}
               </h2>
               <p className="text-xs text-ink-3">
                 Tổng cộng {postData?.total || 0} bài viết phân tích
               </p>
             </div>
 
-            <BlogCategoryFilter
-              categories={categories}
-              activeCategory={currentCategory}
-            />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <BlogSearch defaultValue={searchQuery} />
+              <BlogCategoryFilter
+                categories={categories}
+                activeCategory={currentCategory}
+              />
+            </div>
           </div>
 
           {/* Data States Handling: Loading, Empty, Error */}
@@ -163,7 +176,7 @@ async function BlogContent({ searchParams }: BlogPageProps) {
               </Link>
             </div>
           ) : (
-            <>
+            <div className="p-4 sm:p-6 lg:p-8 bg-surface rounded-[var(--radius-xl)] border border-line shadow-[var(--shadow-sm)] space-y-8">
               {/* 3-Column Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {postData?.posts.map((post) => (
@@ -172,34 +185,13 @@ async function BlogContent({ searchParams }: BlogPageProps) {
               </div>
 
               {/* Pagination */}
-              {postData && postData.totalPages > 1 && (
-                <div
-                  role="navigation"
-                  aria-label="Phân trang danh sách bài viết"
-                  className="flex items-center justify-center gap-2 pt-6"
-                >
-                  {Array.from({ length: postData.totalPages }, (_, i) => i + 1).map((p) => {
-                    const isCurrent = p === postData.page;
-                    const pageHref = `/blog?category=${currentCategory}&page=${p}`;
-
-                    return (
-                      <Link
-                        key={p}
-                        href={pageHref}
-                        className={`w-9 h-9 flex items-center justify-center text-xs font-semibold rounded-[var(--radius-md)] border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] ${
-                          isCurrent
-                            ? "bg-brand text-ink-inverse border-brand"
-                            : "bg-surface text-ink-2 border-line hover:bg-surface-subtle"
-                        }`}
-                        aria-current={isCurrent ? "page" : undefined}
-                      >
-                        {p}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+              <BlogPagination
+                currentPage={postData?.page || 1}
+                totalPages={postData?.totalPages || 1}
+                category={currentCategory}
+                searchQuery={searchQuery}
+              />
+            </div>
           )}
         </Container>
       </section>

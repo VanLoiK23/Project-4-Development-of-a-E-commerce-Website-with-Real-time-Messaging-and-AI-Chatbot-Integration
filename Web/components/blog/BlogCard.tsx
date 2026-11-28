@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { Calendar, Clock, ArrowRight, Smartphone } from "lucide-react";
+import Image from "next/image";
+import { Calendar, Clock, ArrowRight } from "lucide-react";
 import { BlogPost } from "@/types/blog";
 import { formatDate } from "@/lib/formatters";
 import { Icon } from "@/components/ui/Icon";
@@ -15,29 +16,28 @@ export function BlogCard({ post, className }: BlogCardProps) {
   return (
     <article
       className={cn(
-        "group flex flex-col h-full bg-surface rounded-[var(--radius-lg)] border border-line overflow-hidden shadow-[var(--shadow-none)] hover:shadow-[var(--shadow-md)] hover:border-line transition-all duration-normal",
+        "group flex flex-col h-full bg-surface rounded-[var(--radius-lg)] border border-line overflow-hidden shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:border-line transition-all duration-normal",
         className
       )}
     >
-      {/* Thumbnail Aspect 16:10 */}
+      {/* Thumbnail Aspect 16:10 - Pure White Surface */}
       <Link
         href={`/blog/${post.slug}`}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-[16/10] bg-surface-subtle overflow-hidden border-b border-line"
+        className="relative block aspect-[16/10] bg-surface overflow-hidden border-b border-line"
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-surface-subtle to-line/30 flex flex-col items-center justify-center p-4 text-center group-hover:scale-105 transition-transform duration-normal">
-          <div className="w-10 h-10 rounded-[var(--radius-md)] bg-surface text-brand flex items-center justify-center shadow-[var(--shadow-sm)] mb-2">
-            <Icon icon={Smartphone} size={20} />
-          </div>
-          <span className="text-[11px] font-semibold text-ink-3 uppercase tracking-wider">
-            {post.category}
-          </span>
-        </div>
+        <Image
+          src={post.coverImage}
+          alt=""
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-normal group-hover:scale-105"
+        />
       </Link>
 
-      {/* Body Content */}
-      <div className="flex flex-col flex-1 p-5 justify-between space-y-4">
+      {/* Body Content - Pure White Surface */}
+      <div className="flex flex-col flex-1 p-5 justify-between space-y-4 bg-surface">
         <div className="space-y-2.5">
           {/* Metadata Row */}
           <div className="flex items-center gap-2 text-xs text-ink-3">
@@ -74,7 +74,7 @@ export function BlogCard({ post, className }: BlogCardProps) {
             {post.tags.slice(0, 2).map((t) => (
               <span
                 key={t}
-                className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-surface-subtle text-ink-3"
+                className="px-2.5 py-0.5 rounded-[var(--radius-full)] bg-surface text-ink-2 border border-line text-[11px] font-medium"
               >
                 #{t}
               </span>
