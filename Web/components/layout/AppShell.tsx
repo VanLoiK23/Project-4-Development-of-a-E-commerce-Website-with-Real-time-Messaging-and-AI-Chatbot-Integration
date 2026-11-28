@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { CompareBar } from "@/components/product/CompareBar";
 import { ConsentBanner } from "@/components/home/ConsentBanner";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { cn } from "@/lib/utils";
 
 export interface AppShellProps {
@@ -49,6 +50,9 @@ export function AppShell({
 
       {/* Persistent Consent Notice (First visit) */}
       <ConsentBanner />
+
+      {/* Global AI chat interface */}
+      <ChatWidget />
     </div>
   );
 }

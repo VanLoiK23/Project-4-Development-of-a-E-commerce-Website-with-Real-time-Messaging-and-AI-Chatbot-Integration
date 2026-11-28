@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import com.thuongmaidientu.dto.ArticleDTO;
 import com.thuongmaidientu.dto.RamDTO;
 import com.thuongmaidientu.dto.response.ArticleResponse;
+import com.thuongmaidientu.dto.response.BlogCategoryResponse;
 
 public interface ArticleService {
 	List<ArticleDTO> findAll(Pageable pageable);
@@ -39,4 +40,16 @@ public interface ArticleService {
 	Integer getPreviousId(Integer id);
 
 	Page<ArticleResponse> fetchAritcles(Pageable pageable);
+
+	Page<ArticleResponse> getPublicArticles(Pageable pageable);
+
+	ArticleResponse getFeaturedArticle();
+
+	ArticleResponse getArticleBySlug(String slug);
+
+	List<BlogCategoryResponse> getCategories();
+
+	Page<ArticleResponse> getArticlesByCategory(String category, Pageable pageable);
+
+	Page<ArticleResponse> searchArticles(String keyword, Pageable pageable);
 }

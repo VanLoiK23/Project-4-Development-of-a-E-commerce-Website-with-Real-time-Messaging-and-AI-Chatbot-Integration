@@ -20,6 +20,7 @@ public class ArticleResponse {
     private String sortDesc;
     @JsonProperty("cover")
     private String image;
+    private String category;
     private String details;
     @JsonProperty("publishedAt")
     private java.util.Date createAt;

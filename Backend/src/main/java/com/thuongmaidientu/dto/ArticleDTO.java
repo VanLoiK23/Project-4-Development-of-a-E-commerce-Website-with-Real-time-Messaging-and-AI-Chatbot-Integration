@@ -12,6 +12,8 @@ public class ArticleDTO extends AbstractDTO<ArticleDTO> {
 
     private String image;
 
+    private String category;
+
     private String details;    
 
     private List<CommentArticleDTO> listComment;

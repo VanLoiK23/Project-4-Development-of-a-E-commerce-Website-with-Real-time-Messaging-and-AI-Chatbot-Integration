@@ -50,6 +50,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/slide/**").permitAll()
 

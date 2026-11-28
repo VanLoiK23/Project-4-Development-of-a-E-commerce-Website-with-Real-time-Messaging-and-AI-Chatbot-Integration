@@ -19,17 +19,20 @@ public class ArticleEntity {
     @Column(name = "id")
     private Integer id;
 
-    @Column(name = "title", length = 100, nullable = false)
+    @Column(name = "title", length = 255, nullable = false)
     private String title;
 
-    @Column(name = "slug", length = 50, nullable = false)
+    @Column(name = "slug", length = 255, nullable = false)
     private String slug;
 
     @Column(name = "sort_desc", columnDefinition = "TEXT", nullable = false)
     private String sortDesc;
 
-    @Column(name = "image", length = 100, nullable = false)
+    @Column(name = "image", length = 255, nullable = false)
     private String image;
+
+    @Column(name = "category", length = 100)
+    private String category;
 
     @Column(name = "details", columnDefinition = "TEXT", nullable = false)
     private String details;
