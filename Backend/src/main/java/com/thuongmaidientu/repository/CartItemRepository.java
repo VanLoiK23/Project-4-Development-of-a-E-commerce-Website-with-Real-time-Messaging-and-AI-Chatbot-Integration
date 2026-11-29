@@ -14,6 +14,7 @@ import com.thuongmaidientu.entity.ProductVariantEntity;
 import jakarta.transaction.Transactional;
 
 public interface CartItemRepository extends JpaRepository<CartItemEntity, Long> {
+	List<CartItemEntity> findByIdCart(CartEntity idCart);
 	List<CartItemEntity> getByPhienbansanpham(ProductVariantEntity phienbansanpham);
 
 	@Modifying

@@ -1,5 +1,6 @@
 package com.thuongmaidientu.config;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -33,7 +34,7 @@ public class SecurityConfig {
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 	private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
-	@Value("${app.cors.allowed-origins:http://localhost:3000}")
+	@Value("${app.cors.allowed-origins:http://localhost:80}")
 	private String allowedOrigins;
 
 	@Bean
@@ -76,7 +77,11 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOriginPatterns(List.of(allowedOrigins.split(",")));
+		configuration.setAllowedOriginPatterns(
+				Arrays.stream(allowedOrigins.split(","))
+						.map(String::trim)
+						.filter(origin -> !origin.isEmpty())
+						.toList());
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("*"));
 		configuration.setExposedHeaders(List.of("Authorization"));

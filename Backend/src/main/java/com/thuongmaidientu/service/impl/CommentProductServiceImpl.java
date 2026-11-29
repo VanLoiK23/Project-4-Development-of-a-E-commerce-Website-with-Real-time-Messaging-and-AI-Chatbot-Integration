@@ -10,10 +10,12 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.CommentProductDTO;
+import com.thuongmaidientu.dto.response.CommentProductResponse;
 import com.thuongmaidientu.entity.CommentProductEntity;
 import com.thuongmaidientu.entity.KhachHangEntity;
 import com.thuongmaidientu.entity.PhieuXuatEntity;
@@ -25,7 +27,6 @@ import com.thuongmaidientu.service.CommentProductService;
 public class CommentProductServiceImpl implements CommentProductService {
 	@Autowired
 	private CommentProductMapper commentAndRateMapper;
-
 
 	@Autowired
 	private CommentProductRepository commentAndRateRepository;
@@ -39,7 +40,8 @@ public class CommentProductServiceImpl implements CommentProductService {
 		if (entity.getUser() == null) {
 			dto.setId_user(null);
 			if (entity.getUserHash() != null && !entity.getUserHash().isEmpty()) {
-				dto.setHoten("Khách hàng " + entity.getUserHash().substring(0, Math.min(6, entity.getUserHash().length())));
+				dto.setHoten(
+						"Khách hàng " + entity.getUserHash().substring(0, Math.min(6, entity.getUserHash().length())));
 			} else {
 				dto.setHoten("Người dùng ẩn danh");
 			}
@@ -182,6 +184,15 @@ public class CommentProductServiceImpl implements CommentProductService {
 		List<CommentProductEntity> entities = commentAndRateRepository.findByProductIdAndOrderId(masp, orderID,
 				clientId);
 		return (entities != null && !entities.isEmpty()) ? convertToDTO(entities.get(0)) : null;
+	}
+
+	@Override
+	public Page<CommentProductResponse> findCommentsByProductFilter(String slug, Integer rating, String aspect,
+			Pageable pageable) {
+		Page<CommentProductEntity> comments = commentAndRateRepository.findByProductAliasAndFilters(slug,
+				rating != null ? rating.doubleValue() : null, aspect, pageable);
+
+		return comments.map(commentAndRateMapper::toResponse);
 	}
 
 }

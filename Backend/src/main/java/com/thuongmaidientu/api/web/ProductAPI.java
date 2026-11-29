@@ -8,21 +8,29 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cloudinary.http44.api.Response;
 import com.thuongmaidientu.dto.CartDTO;
 import com.thuongmaidientu.dto.CartItemDTO;
 import com.thuongmaidientu.dto.CommentProductDTO;
 import com.thuongmaidientu.dto.PhienBanSanPhamDTO;
 import com.thuongmaidientu.dto.ProductDTO;
 import com.thuongmaidientu.dto.UserDTO;
+import com.thuongmaidientu.dto.response.CommentProductResponse;
+import com.thuongmaidientu.dto.response.ProductResponse;
 import com.thuongmaidientu.service.CartService;
 import com.thuongmaidientu.service.CommentProductService;
 import com.thuongmaidientu.service.ProductVariantService;
@@ -30,8 +38,8 @@ import com.thuongmaidientu.service.ProductService;
 
 import jakarta.servlet.http.HttpSession;
 
-@RestController(value = "productApiOfWeb")
-@RequestMapping("/product")
+@RestController(value = "productController")
+@RequestMapping("/api/products")
 public class ProductAPI {
 	@Autowired
 	private ProductService productService;
@@ -45,72 +53,28 @@ public class ProductAPI {
 	@Autowired
 	private CommentProductService commentAndRateService;
 
-	@PostMapping(value = "/filterComment", produces = "text/html; charset=UTF-8")
-	public ResponseEntity<String> filterComment(@RequestParam(name = "filter", required = false) Integer rateFilter,
-			@RequestParam("idsp") Integer masp) {
-		try {
-			StringBuilder textBuilder = new StringBuilder();
+	@GetMapping("/{slug}")
+	public ResponseEntity<ProductResponse> fetchProductBySlug(@PathVariable(name = "slug") String slug) {
+		return ResponseEntity.ok(productService.findProductBySlug(slug));
+	}
 
-			List<CommentProductDTO> commentByProduct = commentAndRateService.findByProductId(masp);
-			if (commentByProduct == null || commentByProduct.isEmpty()) {
+	@GetMapping("/{slug}/reviews")
+	public ResponseEntity<Page<CommentProductResponse>> fetchCommentsByProduct(
+			@PathVariable(name = "slug") String slug,
+			@RequestParam(name = "page", defaultValue = "1") int page,
+			@RequestParam(name = "limit", defaultValue = "5") int limit,
+			@RequestParam(name = "sortBy", defaultValue = "ngay_danhgia") String sortBy,
+			@RequestParam(name = "rating", required = false) Integer rating,
+			@RequestParam(name = "aspect", required = false) String aspect) {
 
-				return ResponseEntity.ok().contentType(MediaType.valueOf("text/html; charset=UTF-8"))
-						.body("<div class=\"review-item\">\r\n" + "  <div class=\"review-images\">\r\n"
-								+ "    <img src=\"https://i.ibb.co/1fjWK3sC/images.jpg\" style=\"width:100%;\" alt=\"Review Image\">\r\n"
-								+ "  </div>\r\n</div>");
-			}
+		Pageable pageable = PageRequest.of(
+				Math.max(0, page - 1),
+				Math.max(1, limit),
+				Sort.by(Sort.Direction.DESC, sortBy));
 
-			List<CommentProductDTO> commentsByRate = commentAndRateService.findAllByRateAndStatus(rateFilter, null,
-					null);
-
-			List<CommentProductDTO> filteredComments = commentsByRate.stream()
-					.filter(c -> commentByProduct.stream().anyMatch(cm -> cm.getId().equals(c.getId())))
-					.collect(Collectors.toList());
-
-			List<CommentProductDTO> sortedComments = filteredComments.stream()
-					.sorted(Comparator.comparing(CommentProductDTO::getNgayDanhGia).reversed()) // mới nhất lên đầu
-					.collect(Collectors.toList());
-
-			for (CommentProductDTO comment : sortedComments) {
-				textBuilder.append("<div class='review-item'>").append("<div class='review-name'>")
-						.append(comment.getHoten()).append("</div>").append("<div class='review-rating'>");
-
-				int count = 0;
-				for (int i = 0; i < Math.round(comment.getRate()); i++, count++)
-					textBuilder.append('★');
-				for (int i = 0; i < (5 - count); i++)
-					textBuilder.append('☆');
-
-				textBuilder.append("</div>").append("<div class='review-text'>").append(comment.getContent())
-						.append("</div>");
-
-				if (!comment.getImg().isEmpty()) {
-					textBuilder.append("<div class='review-images'>").append("<img src='").append(comment.getImg())
-							.append("' style='max-width:400px;height:200px' alt='Review Image'>").append("</div>");
-				}
-
-				if (comment.getFeeback() == 1) {
-					textBuilder
-							.append("<div class='feedback-container' style='border-left:6px solid blue;width:400px'>")
-							.append("<div class='feedback-header'><div class='employee-info'>")
-							.append("<span class='employee-name'>").append(comment.getNhanvien()).append("</span>")
-							.append("<span class='feedback-time'>Phản hồi lúc: ").append(comment.getNgayphanhoi())
-							.append("</span>").append("</div></div>").append("<div class='feedback-content'>")
-							.append(comment.getFeedbackContent()).append("</div>").append("</div>");
-				}
-
-				textBuilder.append("</div>");
-			}
-			System.out.println(textBuilder.toString());
-
-			return ResponseEntity.ok().contentType(MediaType.valueOf("text/html; charset=UTF-8"))
-					.body(textBuilder.toString());
-
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).contentType(MediaType.TEXT_PLAIN)
-					.body("Lỗi xử lý bình luận");
-		}
+		return ResponseEntity.ok(
+				commentAndRateService.findCommentsByProductFilter(
+						slug, rating, aspect, pageable));
 	}
 
 	@PostMapping("/addToCart")
@@ -135,7 +99,8 @@ public class ProductAPI {
 			}
 
 			if (ram == null) {
-//				List<PhienBanSanPhamDTO> phienBanSanPhamDTOs = phienbanspService.findAll(masp);
+				// List<PhienBanSanPhamDTO> phienBanSanPhamDTOs =
+				// phienbanspService.findAll(masp);
 
 				phienBanSanPhamDTO = (productDTO.getPbspList() != null) ? productDTO.getPbspList().get(0) : null;
 			} else {
@@ -147,11 +112,11 @@ public class ProductAPI {
 						phienBanSanPhamDTO = item;
 					}
 				}
-//				phienBanSanPhamDTO = phienbanspService.findByConfig(masp, ram, rom, color);
+				// phienBanSanPhamDTO = phienbanspService.findByConfig(masp, ram, rom, color);
 			}
 
-//			numberVersionInCar = cartService
-//					.getNumberVersionProductInCartClient(phienBanSanPhamDTO.getMaPhienbansanpham().intValue());
+			// numberVersionInCar = cartService
+			// .getNumberVersionProductInCartClient(phienBanSanPhamDTO.getMaPhienbansanpham().intValue());
 			quantityInStock = phienBanSanPhamDTO.getSoLuongTon();
 
 			if (numberPurchase > quantityInStock) {
@@ -192,14 +157,16 @@ public class ProductAPI {
 				cartItemDTO.setMaphienbansp(phienBanSanPhamDTO.getMaPhienbansanpham().intValue());
 				cartItemDTO.setMasp(productDTO.getId().intValue());
 				cartItemDTO.setSoluong(numberPurchase);
-				
-				Integer existQuantityVersionProduct=cartService.getQuantityExistInCartByIdVersionAndClientId(phienBanSanPhamDTO.getMaPhienbansanpham().intValue(), userDTO.getId().intValue());
 
-				if(existQuantityVersionProduct!=null) {
-					cartItemDTO.setSoluong(numberPurchase+existQuantityVersionProduct);
-					cartService.updateExistProductInCartItem(phienBanSanPhamDTO.getMaPhienbansanpham().intValue(), userDTO.getId().intValue(), cartItemDTO.getSoluong());
-				}else {
-					cartService.updateCartItem(idCartIsExist, cartItemDTO);					
+				Integer existQuantityVersionProduct = cartService.getQuantityExistInCartByIdVersionAndClientId(
+						phienBanSanPhamDTO.getMaPhienbansanpham().intValue(), userDTO.getId().intValue());
+
+				if (existQuantityVersionProduct != null) {
+					cartItemDTO.setSoluong(numberPurchase + existQuantityVersionProduct);
+					cartService.updateExistProductInCartItem(phienBanSanPhamDTO.getMaPhienbansanpham().intValue(),
+							userDTO.getId().intValue(), cartItemDTO.getSoluong());
+				} else {
+					cartService.updateCartItem(idCartIsExist, cartItemDTO);
 				}
 			}
 

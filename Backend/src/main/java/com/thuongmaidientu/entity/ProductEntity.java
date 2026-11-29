@@ -42,7 +42,7 @@ public class ProductEntity {
 	@Column(name = "alias", length = 255, nullable = false)
 	private String alias;
 
-	@Column(name = "hinhanh", length = 500)
+	@Column(name = "hinhanh", columnDefinition = "TEXT")
 	private String hinhAnh;
 
 	@ManyToOne(fetch = FetchType.LAZY)

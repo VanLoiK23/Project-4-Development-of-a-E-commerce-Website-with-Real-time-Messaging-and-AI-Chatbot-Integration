@@ -4,24 +4,31 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.Builder.Default;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+
+import org.hibernate.annotations.CreationTimestamp;
 
 import com.thuongmaidientu.statusEnum.AccountRole;
 import com.thuongmaidientu.statusEnum.AccountStatus;
 
 @Entity
 @Table(name = "taikhoan")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@ToString(exclude = "refreshTokens")
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
+    @EqualsAndHashCode.Include
     private Long id;
 
     @Column(name = "name", length = 100, nullable = false)
@@ -46,20 +53,22 @@ public class UserEntity {
     @Column(name = "password", length = 255, nullable = true)
     private String password;
 
-    @Column(name = "role", length = 50, nullable = false, columnDefinition = "VARCHAR(50) DEFAULT 'khách hàng'")
-    @Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", length = 50, nullable = false)
+    @Builder.Default
     private AccountRole role = AccountRole.CUSTOMER;
 
-    @Column(name = "time_create_acc", nullable = false)
-    @Temporal(TemporalType.DATE)
+    @Column(name = "time_create_acc", nullable = false, updatable = false)
+    @CreationTimestamp
     private Date timeCreateAcc;
 
     @Builder.Default
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "user", orphanRemoval = true)
     private List<RefreshToken> refreshTokens = new ArrayList<>();
 
-    @Column(name = "status", columnDefinition = "VARCHAR(20)")
-    @Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 20, nullable = false)
+    @Builder.Default
     private AccountStatus status = AccountStatus.ACTIVE;
 
     @Column(name = "deleted_at", nullable = true)

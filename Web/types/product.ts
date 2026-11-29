@@ -7,10 +7,12 @@ export interface ColorSwatch {
   key: string;
   name: string;
   tokenOrClass: string; // Tailwind class or token alias, NEVER raw HEX
+  maPhienBanSp?: number;
 }
 
 export interface StorageVariant {
   id: string;
+  maPhienBanSp?: number;
   storageLabel: string; // e.g. "256 GB", "512 GB", "1 TB"
   price: number;
   originalPrice?: number;
@@ -27,6 +29,7 @@ export interface SpecsFilter {
   chargingTier?: string; // e.g. "Sạc nhanh (từ 20W)", "Sạc siêu nhanh (từ 60W)", "Sạc không dây"
   productType?: string; // e.g. "iPhone (iOS)", "Android", "Điện thoại AI", "Điện thoại gập"
   highlights?: string[];
+  os?: string;
 }
 
 export interface Product {

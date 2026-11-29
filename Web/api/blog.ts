@@ -1,4 +1,5 @@
 import { BlogPost, BlogCategory, BlogListResponse } from "@/types/blog";
+import axiosInstance from "@/utils/axios.customize";
 
 export interface GetBlogPostsParams {
   category?: string;
@@ -33,22 +34,6 @@ interface BackendCategoryResponse {
   slug: string;
   count: number;
 }
-
-const getBaseUrl = (): string => {
-  let url =
-    (typeof window === "undefined"
-      ? process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_BACKEND_URL
-      : process.env.NEXT_PUBLIC_BACKEND_URL) || "http://localhost:8080/api/";
-
-  if (!url.endsWith("/")) {
-    url += "/";
-  }
-  // Ensure the base url points to the /api/ prefix
-  if (!url.endsWith("/api/")) {
-    url = url.replace(/\/+$/, "") + "/api/";
-  }
-  return url;
-};
 
 /**
  * Helper to remove Vietnamese diacritics and convert to ASCII slug
@@ -107,29 +92,23 @@ export async function getBlogPosts(
 ): Promise<{ ok: true; data: BlogListResponse } | { ok: false; error: string }> {
   try {
     const { category = "all", search = "", page = 1, pageSize = 6 } = params;
-    const baseUrl = getBaseUrl().replace(/\/$/, "");
     const backendPage = Math.max(0, page - 1);
 
-    let url = `${baseUrl}/articles?page=${backendPage}&size=${pageSize}`;
+    let path: string;
 
     if (search.trim()) {
-      url = `${baseUrl}/articles/search?keyword=${encodeURIComponent(search.trim())}&page=${backendPage}&size=${pageSize}`;
+      path = `articles/search?keyword=${encodeURIComponent(search.trim())}&page=${backendPage}&size=${pageSize}`;
     } else if (category && category !== "all") {
-      url = `${baseUrl}/articles/category/${encodeURIComponent(category)}?page=${backendPage}&size=${pageSize}`;
+      path = `articles/category/${encodeURIComponent(category)}?page=${backendPage}&size=${pageSize}`;
+    } else {
+      path = `articles?page=${backendPage}&size=${pageSize}`;
     }
 
-    const res = await fetch(url, {
-      next: { revalidate: 60 },
-      headers: {
-        "Accept": "application/json",
-      },
+    const res = await axiosInstance.get<SpringPageResponse<BackendArticleResponse>>(path, {
+      headers: { Accept: "application/json" },
     });
 
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: Failed to fetch articles`);
-    }
-
-    const data: SpringPageResponse<BackendArticleResponse> = await res.json();
+    const data = res.data;
     const posts: BlogPost[] = (data.content || []).map(toBlogPost);
 
     return {
@@ -158,33 +137,18 @@ export async function getBlogPostBySlug(
   slug: string
 ): Promise<{ ok: true; data: BlogPost } | { ok: false; error: string }> {
   try {
-    const baseUrl = getBaseUrl().replace(/\/$/, "");
-    const res = await fetch(`${baseUrl}/articles/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 60 },
-      headers: {
-        "Accept": "application/json",
-      },
-    });
-
-    if (res.status === 404) {
+    const res = await axiosInstance.get<BackendArticleResponse>(
+      `articles/${encodeURIComponent(slug)}`,
+      { headers: { Accept: "application/json" } }
+    );
+    return { ok: true, data: toBlogPost(res.data) };
+  } catch (err: any) {
+    console.error("Error in getBlogPostBySlug:", err);
+    // Axios interceptor trả status trong backendError object
+    if (err?.status === 404 || err?.response?.status === 404) {
       return { ok: false, error: "Bài viết không tồn tại hoặc đã bị gỡ." };
     }
-
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: Failed to fetch article by slug`);
-    }
-
-    const data: BackendArticleResponse = await res.json();
-    return {
-      ok: true,
-      data: toBlogPost(data),
-    };
-  } catch (err) {
-    console.error("Error in getBlogPostBySlug:", err);
-    return {
-      ok: false,
-      error: "Đã xảy ra lỗi khi tải bài viết từ máy chủ.",
-    };
+    return { ok: false, error: "Đã xảy ra lỗi khi tải bài viết từ máy chủ." };
   }
 }
 
@@ -195,28 +159,17 @@ export async function getFeaturedBlogPost(): Promise<
   { ok: true; data: BlogPost | null } | { ok: false; error: string }
 > {
   try {
-    const baseUrl = getBaseUrl().replace(/\/$/, "");
-    const res = await fetch(`${baseUrl}/articles/featured`, {
-      next: { revalidate: 60 },
-      headers: {
-        "Accept": "application/json",
-      },
+    const res = await axiosInstance.get<BackendArticleResponse>("articles/featured", {
+      headers: { Accept: "application/json" },
     });
-
-    if (!res.ok) {
-      // Fallback: fetch first page and take first article
-      const fallbackList = await getBlogPosts({ page: 1, pageSize: 1 });
-      if (fallbackList.ok && fallbackList.data.posts.length > 0) {
-        return { ok: true, data: fallbackList.data.posts[0] };
-      }
-      return { ok: true, data: null };
+    return { ok: true, data: toBlogPost(res.data) };
+  } catch {
+    // Fallback: fetch first page and take first article
+    const fallbackList = await getBlogPosts({ page: 1, pageSize: 1 });
+    if (fallbackList.ok && fallbackList.data.posts.length > 0) {
+      return { ok: true, data: fallbackList.data.posts[0] };
     }
-
-    const data: BackendArticleResponse = await res.json();
-    return { ok: true, data: toBlogPost(data) };
-  } catch (err) {
-    console.error("Error in getFeaturedBlogPost:", err);
-    return { ok: false, error: "Không thể tải bài viết nổi bật." };
+    return { ok: true, data: null };
   }
 }
 
@@ -227,20 +180,12 @@ export async function getBlogCategories(): Promise<
   { ok: true; data: BlogCategory[] } | { ok: false; error: string }
 > {
   try {
-    const baseUrl = getBaseUrl().replace(/\/$/, "");
-    const res = await fetch(`${baseUrl}/articles/categories`, {
-      next: { revalidate: 120 },
-      headers: {
-        "Accept": "application/json",
-      },
+    const res = await axiosInstance.get<BackendCategoryResponse[]>("articles/categories", {
+      headers: { Accept: "application/json" },
     });
 
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: Failed to fetch categories`);
-    }
+    const data = res.data;
 
-    const data: BackendCategoryResponse[] = await res.json();
-    
     // Add "All" category at the start
     const totalCount = data.reduce((sum, item) => sum + (item.count || 0), 0);
     const categories: BlogCategory[] = [

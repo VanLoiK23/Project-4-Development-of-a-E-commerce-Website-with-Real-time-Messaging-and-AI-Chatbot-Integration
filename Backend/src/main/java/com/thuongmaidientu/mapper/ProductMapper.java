@@ -230,6 +230,7 @@ public abstract class ProductMapper {
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("aspectKey", aspectCode);
                     item.put("displayName", mapAspectDisplayName(aspectCode));
+                    item.put("mentionCount", f.getMentionCount());
                     item.put("score", score);
                     item.put("sentiment", deriveSentiment(score));
                     return item;

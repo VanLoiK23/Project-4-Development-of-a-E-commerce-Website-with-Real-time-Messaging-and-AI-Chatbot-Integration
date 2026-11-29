@@ -1,44 +1,58 @@
 package com.thuongmaidientu.service;
 
-import java.util.List;
-
 import com.thuongmaidientu.dto.CartDTO;
 import com.thuongmaidientu.dto.CartItemDTO;
+import com.thuongmaidientu.dto.request.CartItemRequest;
+import com.thuongmaidientu.dto.response.CartResponse;
+
+import java.util.List;
 
 public interface CartService {
 
-	List<CartDTO> getAllCarts();
+    List<CartDTO> getAllCarts();
 
-	CartDTO updateCart(CartDTO cart);
+    CartDTO updateCart(CartDTO cart);
 
-	void updateCartItem(Integer cartId, CartItemDTO cartItemDTO);
+    void updateCartItem(Integer cartId, CartItemDTO cartItemDTO);
 
-	void deleteCart(Integer maPB);
-	
-	CartDTO getCartById(Integer id);
+    void deleteCart(Integer maPB);
 
-	Integer getNumberVersionProductInCartClient(Integer maPBSP);
+    CartDTO getCartById(Integer id);
 
-	Integer getIdCartActiveByClient(Integer idClient);
+    Integer getNumberVersionProductInCartClient(Integer maPBSP);
 
-	List<CartItemDTO> getCartItemDTOsByClientId(Integer clientID);
+    Integer getIdCartActiveByClient(Integer idClient);
 
-	Boolean deleteByPhienbansanphamAndClientId(Integer maPB, Integer idClient);
-	
-	Boolean updateExistProductInCartItem(Integer maPB, Integer idClient,Integer quantity);
+    List<CartItemDTO> getCartItemDTOsByClientId(Integer clientID);
 
-	Integer getQuantityExistInCartByIdVersionAndClientId(Integer maPB, Integer idClient);
+    Boolean deleteByPhienbansanphamAndClientId(Integer maPB, Integer idClient);
 
-	CartItemDTO getCartItemDTOsByClientIdAndIdVersion(Integer clientID,Integer idVersion);
-	
-	CartItemDTO findByCartItemID(Integer cartItemID);
-	
-	Integer isExistVersionProduct(Integer cartID,Integer maPB);
-	
-	List<Integer> getListVerionProductIdByCartId(Integer cartId);
-	
-	void deleteAllCartItemByCartId(Integer cartId);
-	
-	void deleteCartItemByVersionId(Integer cartId,Integer versionId);
+    Boolean updateExistProductInCartItem(Integer maPB, Integer idClient, Integer quantity);
 
+    Integer getQuantityExistInCartByIdVersionAndClientId(Integer maPB, Integer idClient);
+
+    CartItemDTO getCartItemDTOsByClientIdAndIdVersion(Integer clientID, Integer idVersion);
+
+    CartItemDTO findByCartItemID(Integer cartItemID);
+
+    Integer isExistVersionProduct(Integer cartID, Integer maPB);
+
+    List<Integer> getListVerionProductIdByCartId(Integer cartId);
+
+    void deleteAllCartItemByCartId(Integer cartId);
+
+    void deleteCartItemByVersionId(Integer cartId, Integer versionId);
+
+   
+    CartResponse getOrCreateCartByEmail(String email);
+
+    CartResponse addItemToCart(String email, CartItemRequest request);
+
+    CartResponse updateItemQuantity(String email, Integer cartItemId, Integer soluong);
+
+    CartResponse removeItemFromCart(String email, Integer cartItemId);
+
+    CartResponse clearCart(String email);
+
+    Integer countTotalItemsByEmail(String email);
 }

@@ -21,4 +21,5 @@ public class ProductItemFeatureResponse {
 	private Float absaScore;
 	private Boolean flagSeeding;
 	private Date updatedAt;
+	private Integer mentionCount;
 }
