@@ -1,41 +1,138 @@
 package com.thuongmaidientu.service.impl;
 
-import com.thuongmaidientu.mapper.CartItemMapper;
-
-import com.thuongmaidientu.mapper.CartMapper;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import com.thuongmaidientu.dto.CartDTO;
 import com.thuongmaidientu.dto.CartItemDTO;
-import com.thuongmaidientu.entity.CartEntity;
-import com.thuongmaidientu.entity.CartItemEntity;
-import com.thuongmaidientu.entity.CategoryEntity;
-import com.thuongmaidientu.entity.KhachHangEntity;
-import com.thuongmaidientu.entity.ColorEntity;
-import com.thuongmaidientu.entity.ProductVariantEntity;
-import com.thuongmaidientu.entity.ProductEntity;
+import com.thuongmaidientu.dto.request.CartItemRequest;
+import com.thuongmaidientu.dto.response.CartItemResponse;
+import com.thuongmaidientu.dto.response.CartResponse;
+import com.thuongmaidientu.entity.*;
+import com.thuongmaidientu.mapper.CartItemMapper;
+import com.thuongmaidientu.mapper.CartMapper;
 import com.thuongmaidientu.repository.CartItemRepository;
 import com.thuongmaidientu.repository.CartRepository;
+import com.thuongmaidientu.repository.KhachHangRepository;
+import com.thuongmaidientu.repository.UserRepository;
 import com.thuongmaidientu.service.CartService;
 
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
 @Service
+@RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
-	@Autowired
-	private CartItemMapper cartItemMapper;
 
-	@Autowired
-	private CartMapper cartMapper;
+	private final CartItemMapper cartItemMapper;
+	private final CartMapper cartMapper;
+	private final CartRepository cartRepository;
+	private final CartItemRepository cartItemRepository;
+	private final UserRepository userRepository;
+	private final KhachHangRepository khachHangRepository;
 
-	@Autowired
-	private CartRepository cartRepository;
+	private CartResponse buildCartResponse(CartEntity cart) {
+		List<CartItemEntity> itemsList = cartItemRepository.findByIdCart(cart);
+		List<CartItemResponse> items = itemsList.stream()
+				.map(this::buildCartItemResponse)
+				.collect(Collectors.toList());
 
-	@Autowired
-	private CartItemRepository cartItemRepository;
+		int totalItems = items.stream()
+				.mapToInt(i -> i.getSoluong() != null ? i.getSoluong() : 0)
+				.sum();
+
+		int totalPrice = items.stream()
+				.mapToInt(i -> i.getSubtotal() != null ? i.getSubtotal() : 0)
+				.sum();
+
+		return CartResponse.builder()
+				.id(cart.getId())
+				.idkh(cart.getKhachHang() != null ? cart.getKhachHang().getMaKhachHang() : null)
+				.createdAt(cart.getCreatedAt())
+				.updatedAt(cart.getUpdatedAt())
+				.status(cart.getStatus())
+				.cartItems(items)
+				.totalItems(totalItems)
+				.totalPrice(totalPrice)
+				.build();
+	}
+
+	private CartItemResponse buildCartItemResponse(CartItemEntity item) {
+		ProductVariantEntity variant = item.getPhienbansanpham();
+		ProductEntity product = variant != null ? variant.getSanPham() : null;
+
+		Integer priceSale = variant != null ? variant.getPriceSale() : null;
+		int qty = item.getSoluong() != null ? item.getSoluong() : 0;
+
+		// Lấy ảnh đầu tiên (chuỗi phân cách bằng dấu phẩy)
+		String img = null;
+		if (product != null && product.getHinhAnh() != null) {
+			String[] imgs = product.getHinhAnh().split(",");
+			img = imgs[0].trim();
+		}
+
+		return CartItemResponse.builder()
+				.id(item.getId())
+				.cartId(item.getIdCart() != null ? item.getIdCart().getId() : null)
+				.maPhienBanSp(variant != null ? variant.getMaPhienBanSP() : null)
+				.soluong(qty)
+				.masp(product != null ? product.getId() : null)
+				.tensp(product != null ? product.getTenSanPham() : null)
+				.img(img)
+				.priceSale(priceSale)
+				.ramLabel(variant != null && variant.getRam() != null
+						? variant.getRam().getKichThuocRam() + " GB"
+						: null)
+				.romLabel(variant != null && variant.getRom() != null
+						? formatStorage(variant.getRom().getKichThuocRom())
+						: null)
+				.colorName(variant != null && variant.getMauSac() != null
+						? variant.getMauSac().getTenMauSac()
+						: null)
+				.subtotal(priceSale != null ? priceSale * qty : null)
+				.build();
+	}
+
+	private String formatStorage(Integer gb) {
+		if (gb == null)
+			return null;
+		if (gb >= 1024)
+			return (gb / 1024) + " TB";
+		return gb + " GB";
+	}
+
+	private KhachHangEntity resolveCustomer(String email) {
+		UserEntity user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tài khoản: " + email));
+
+		return khachHangRepository.findByEmail(email)
+				.orElseGet(() -> {
+					KhachHangEntity newKh = new KhachHangEntity();
+					newKh.setHoTen(user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getUsername());
+					newKh.setEmail(user.getEmail());
+					newKh.setSoDienThoai(user.getPhone() != null ? user.getPhone() : "");
+					newKh.setGioiTinh(user.getGender());
+					newKh.setNgaySinh(user.getNgaySinh() != null ? user.getNgaySinh() : new Date());
+					newKh.setTrangThai(1);
+					return khachHangRepository.save(newKh);
+				});
+	}
+
+	private CartEntity getOrCreateCart(String email) {
+		return cartRepository.findActiveCartByEmail(email)
+				.orElseGet(() -> {
+					KhachHangEntity kh = resolveCustomer(email);
+					CartEntity newCart = new CartEntity();
+					newCart.setKhachHang(kh);
+					newCart.setStatus("active");
+					newCart.setCreatedAt(new Date());
+					newCart.setUpdatedAt(new Date());
+					newCart.setCart(new ArrayList<>());
+					return cartRepository.save(newCart);
+				});
+	}
 
 	@Override
 	public List<CartDTO> getAllCarts() {
@@ -45,24 +142,23 @@ public class CartServiceImpl implements CartService {
 
 	private CartDTO convertToDTO(CartEntity entity) {
 		CartDTO dto = cartMapper.toDTO(entity);
-		if (dto == null) {
+		if (dto == null)
 			return null;
-		}
 		if (entity.getCart() != null) {
-			dto.setCartItems(entity.getCart().stream().map(this::convertToDTOCartItem).collect(Collectors.toList()));
+			dto.setCartItems(entity.getCart().stream()
+					.map(this::convertToDTOCartItem).collect(Collectors.toList()));
 		}
 		return dto;
 	}
 
 	public CartEntity convertToEntity(CartDTO dto) {
 		CartEntity entity = cartMapper.toEntity(dto);
-		if (entity == null) {
+		if (entity == null)
 			return null;
-		}
 		if (dto.getIdkh() != null) {
-			KhachHangEntity etEntity = new KhachHangEntity();
-			etEntity.setMaKhachHang(dto.getIdkh());
-			entity.setKhachHang(etEntity);
+			KhachHangEntity kh = new KhachHangEntity();
+			kh.setMaKhachHang(dto.getIdkh());
+			entity.setKhachHang(kh);
 		}
 		return entity;
 	}
@@ -73,51 +169,43 @@ public class CartServiceImpl implements CartService {
 
 	public CartItemEntity convertToCartItemEntity(CartItemDTO dto) {
 		CartItemEntity entity = cartItemMapper.toEntity(dto);
-		if (entity == null) {
+		if (entity == null)
 			return null;
-		}
 		if (dto.getCart_id() != null) {
 			CartEntity cartEntity = new CartEntity();
 			cartEntity.setId(dto.getCart_id());
 			entity.setIdCart(cartEntity);
 		}
 		if (dto.getMaphienbansp() != null) {
-			ProductVariantEntity phienBanSanPhamEntity = new ProductVariantEntity();
-			phienBanSanPhamEntity.setMaPhienBanSP(dto.getMaphienbansp());
-			entity.setPhienbansanpham(phienBanSanPhamEntity);
+			ProductVariantEntity pv = new ProductVariantEntity();
+			pv.setMaPhienBanSP(dto.getMaphienbansp());
+			entity.setPhienbansanpham(pv);
 		}
 		return entity;
 	}
 
 	@Override
 	public CartDTO updateCart(CartDTO cart) {
-		CartEntity cartEntity = cartRepository.save(convertToEntity(cart));
-
-		return convertToDTO(cartEntity);
+		return convertToDTO(cartRepository.save(convertToEntity(cart)));
 	}
 
 	@Override
 	public void updateCartItem(Integer cartId, CartItemDTO cartItemDTO) {
 		cartItemDTO.setCart_id(cartId);
-
 		cartItemRepository.save(convertToCartItemEntity(cartItemDTO));
 	}
 
 	@Override
 	public void deleteCart(Integer maPB) {
-		ProductVariantEntity phienBanSanPhamEntity = new ProductVariantEntity();
-		phienBanSanPhamEntity.setMaPhienBanSP(maPB);
-		List<CartItemEntity> cartItemEntities = cartItemRepository.getByPhienbansanpham(phienBanSanPhamEntity);
-
-		cartItemEntities.forEach(cartItem -> {
-
-			cartItemRepository.deleteByPhienbansanpham(phienBanSanPhamEntity);
-
-			CartEntity cartEntity = new CartEntity();
-			cartEntity.setId(cartItem.getIdCart().getId());
-
-			if (cartItemRepository.countByIdCart(cartEntity) == 0) {
-				cartRepository.delete(cartEntity);
+		ProductVariantEntity pv = new ProductVariantEntity();
+		pv.setMaPhienBanSP(maPB);
+		List<CartItemEntity> items = cartItemRepository.getByPhienbansanpham(pv);
+		items.forEach(item -> {
+			cartItemRepository.deleteByPhienbansanpham(pv);
+			CartEntity cart = new CartEntity();
+			cart.setId(item.getIdCart().getId());
+			if (cartItemRepository.countByIdCart(cart) == 0) {
+				cartRepository.delete(cart);
 			}
 		});
 	}
@@ -135,33 +223,26 @@ public class CartServiceImpl implements CartService {
 	@Override
 	public List<CartItemDTO> getCartItemDTOsByClientId(Integer clientID) {
 		List<Object[]> resultList = cartItemRepository.getByClientId(clientID);
-
-		List<CartItemDTO> cartItemDTOs = new ArrayList<CartItemDTO>();
-
-		for (Object[] record : resultList) {
-			CartItemDTO cartItemDTO = new CartItemDTO();
-
-			String imgListString = (String) record[1];
-			String[] images = imgListString.split(",");
-			String firstImage = images.length > 0 ? images[0] : "";
-
-			cartItemDTO.setTensp((String) record[0]);
-			cartItemDTO.setImg(firstImage);
-			cartItemDTO.setPriceSale(((Number) record[2]).intValue());
-			cartItemDTO.setMaphienbansp((Integer) record[3]);
-			cartItemDTO.setSoluong((Integer) record[4]);
-			cartItemDTO.setCart_id((Integer) record[5]);
-			cartItemDTO.setMasp((Integer) record[6]);
-
-			cartItemDTOs.add(cartItemDTO);
+		List<CartItemDTO> dtos = new ArrayList<>();
+		for (Object[] r : resultList) {
+			CartItemDTO dto = new CartItemDTO();
+			String imgStr = (String) r[1];
+			String firstImg = imgStr != null ? imgStr.split(",")[0] : "";
+			dto.setTensp((String) r[0]);
+			dto.setImg(firstImg);
+			dto.setPriceSale(((Number) r[2]).intValue());
+			dto.setMaphienbansp((Integer) r[3]);
+			dto.setSoluong((Integer) r[4]);
+			dto.setCart_id((Integer) r[5]);
+			dto.setMasp((Integer) r[6]);
+			dtos.add(dto);
 		}
-
-		return cartItemDTOs;
+		return dtos;
 	}
 
 	@Override
 	public Boolean deleteByPhienbansanphamAndClientId(Integer maPB, Integer idClient) {
-		return (cartItemRepository.deleteByPhienbansanphamAndClientId(idClient, maPB) > 0);
+		return cartItemRepository.deleteByPhienbansanphamAndClientId(idClient, maPB) > 0;
 	}
 
 	@Override
@@ -171,26 +252,23 @@ public class CartServiceImpl implements CartService {
 
 	@Override
 	public CartItemDTO getCartItemDTOsByClientIdAndIdVersion(Integer clientID, Integer idVersion) {
-		List<CartItemEntity> cartItemEntities = cartItemRepository.getByPhienbansanphamAndClientId(clientID, idVersion);
-
-		return (cartItemEntities != null) ? convertToDTOCartItem(cartItemEntities.get(0)) : null;
+		List<CartItemEntity> items = cartItemRepository.getByPhienbansanphamAndClientId(clientID, idVersion);
+		return (items != null && !items.isEmpty()) ? convertToDTOCartItem(items.get(0)) : null;
 	}
 
 	@Override
 	public Boolean updateExistProductInCartItem(Integer maPB, Integer idClient, Integer quantity) {
-		return (cartItemRepository.updateQuantityProductExist(idClient, maPB, quantity) > 0);
+		return cartItemRepository.updateQuantityProductExist(idClient, maPB, quantity) > 0;
 	}
 
 	@Override
 	public CartDTO getCartById(Integer id) {
-		Optional<CartEntity> entity = cartRepository.findById((long) id);
-		return entity.map(this::convertToDTO).orElse(null);
+		return cartRepository.findById((long) id).map(this::convertToDTO).orElse(null);
 	}
 
 	@Override
 	public CartItemDTO findByCartItemID(Integer cartItemID) {
-		Optional<CartItemEntity> entity = cartItemRepository.findById((long) cartItemID);
-		return entity.map(this::convertToDTOCartItem).orElse(null);
+		return cartItemRepository.findById((long) cartItemID).map(this::convertToDTOCartItem).orElse(null);
 	}
 
 	@Override
@@ -205,23 +283,134 @@ public class CartServiceImpl implements CartService {
 
 	@Override
 	public void deleteAllCartItemByCartId(Integer cartId) {
-
-		CartEntity cartEntity = new CartEntity();
-
-		cartEntity.setId(cartId);
-
-		cartItemRepository.deleteByIdCart(cartEntity);
+		CartEntity cart = new CartEntity();
+		cart.setId(cartId);
+		cartItemRepository.deleteByIdCart(cart);
 	}
 
 	@Override
 	public void deleteCartItemByVersionId(Integer cartId, Integer versionId) {
-		CartEntity cartEntity = new CartEntity();
-		cartEntity.setId(cartId);
-		
-		ProductVariantEntity phienBanSanPhamEntity=new ProductVariantEntity();	
-		phienBanSanPhamEntity.setMaPhienBanSP(versionId);
-	
-		cartItemRepository.deleteByPhienbansanphamAndIdCart(phienBanSanPhamEntity, cartEntity);
+		CartEntity cart = new CartEntity();
+		cart.setId(cartId);
+		ProductVariantEntity pv = new ProductVariantEntity();
+		pv.setMaPhienBanSP(versionId);
+		cartItemRepository.deleteByPhienbansanphamAndIdCart(pv, cart);
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public CartResponse getOrCreateCartByEmail(String email) {
+		CartEntity cart = getOrCreateCart(email);
+		return buildCartResponse(cart);
+	}
+
+	@Override
+	@Transactional
+	public CartResponse addItemToCart(String email, CartItemRequest request) {
+		CartEntity cart = getOrCreateCart(email);
+
+		// Kiểm tra phiên bản đó đã có trong giỏ chưa
+		Integer existingCartItemId = cartItemRepository.isExistVersionProduct(
+				cart.getId(), request.getMaPhienBanSp());
+
+		if (existingCartItemId != null) {
+			// Đã có → cộng dồn số lượng
+			CartItemEntity existing = cartItemRepository.findById((long) existingCartItemId)
+					.orElseThrow(() -> new EntityNotFoundException("Cart item không tồn tại"));
+			existing.setSoluong(existing.getSoluong() + request.getSoluong());
+			cartItemRepository.save(existing);
+		} else {
+			// Chưa có → thêm mới
+			ProductVariantEntity pv = new ProductVariantEntity();
+			pv.setMaPhienBanSP(request.getMaPhienBanSp());
+
+			CartItemEntity newItem = new CartItemEntity();
+			newItem.setIdCart(cart);
+			newItem.setPhienbansanpham(pv);
+			newItem.setSoluong(request.getSoluong());
+			cartItemRepository.save(newItem);
+		}
+
+		cart = cartRepository.findById((long) cart.getId())
+				.orElseThrow(() -> new EntityNotFoundException("Giỏ hàng không tồn tại"));
+		cart.setUpdatedAt(new Date());
+		cartRepository.save(cart);
+
+		return buildCartResponse(cart);
+	}
+
+	@Override
+	@Transactional
+	public CartResponse updateItemQuantity(String email, Integer cartItemId, Integer soluong) {
+		CartItemEntity item = cartItemRepository.findById((long) cartItemId)
+				.orElseThrow(() -> new EntityNotFoundException("Cart item không tồn tại: " + cartItemId));
+
+		// Kiểm tra item thuộc giỏ của đúng người dùng
+		CartEntity cart = cartRepository.findByIdAndEmail(item.getIdCart().getId(), email)
+				.orElseThrow(() -> new SecurityException("Không có quyền truy cập giỏ hàng này"));
+
+		if (soluong <= 0) {
+			// Số lượng = 0 → xóa item
+			cartItemRepository.delete(item);
+		} else {
+			item.setSoluong(soluong);
+			cartItemRepository.save(item);
+		}
+
+		cart.setUpdatedAt(new Date());
+		cartRepository.save(cart);
+
+		CartEntity updatedCart = cartRepository.findById((long) cart.getId())
+				.orElseThrow(() -> new EntityNotFoundException("Giỏ hàng không tồn tại"));
+		return buildCartResponse(updatedCart);
+	}
+
+	@Override
+	@Transactional
+	public CartResponse removeItemFromCart(String email, Integer cartItemId) {
+		CartItemEntity item = cartItemRepository.findById((long) cartItemId)
+				.orElseThrow(() -> new EntityNotFoundException("Cart item không tồn tại: " + cartItemId));
+
+		CartEntity cart = cartRepository.findByIdAndEmail(item.getIdCart().getId(), email)
+				.orElseThrow(() -> new SecurityException("Không có quyền truy cập giỏ hàng này"));
+
+		cartItemRepository.delete(item);
+
+		cart.setUpdatedAt(new Date());
+		cartRepository.save(cart);
+
+		CartEntity updatedCart = cartRepository.findById((long) cart.getId())
+				.orElseThrow(() -> new EntityNotFoundException("Giỏ hàng không tồn tại"));
+		return buildCartResponse(updatedCart);
+	}
+
+	@Override
+	@Transactional
+	public CartResponse clearCart(String email) {
+		CartEntity cart = cartRepository.findActiveCartByEmail(email)
+				.orElseThrow(() -> new EntityNotFoundException("Không tìm thấy giỏ hàng active"));
+
+		cartItemRepository.deleteByIdCart(cart);
+
+		cart.setUpdatedAt(new Date());
+		cart = cartRepository.save(cart);
+		cart.setCart(new ArrayList<>());
+
+		return buildCartResponse(cart);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Integer countTotalItemsByEmail(String email) {
+		Optional<CartEntity> cartOpt = cartRepository.findActiveCartByEmail(email);
+		if (cartOpt.isEmpty()) {
+			return 0;
+		}
+		CartEntity cart = cartOpt.get();
+		Integer idkh = cart.getKhachHang() != null ? cart.getKhachHang().getMaKhachHang() : null;
+		if (idkh == null)
+			return 0;
+		Integer count = cartRepository.countTotalItemsByCustomerId(idkh);
+		return count != null ? count : 0;
+	}
 }

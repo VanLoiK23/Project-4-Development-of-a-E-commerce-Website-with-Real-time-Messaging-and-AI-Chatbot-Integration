@@ -1,20 +1,5 @@
-/**
- * Typed data-access functions for all authentication API calls using custom Axios instance.
- * Synchronized with Backend AuthController.java & Spring Boot REST API @ /api/auth.
- *
- * Backend Endpoints:
- *   POST /api/auth/login                → LoginResponse { token: { accessToken, tokenType, expiresIn }, user: AccountResponse }
- *   POST /api/auth/logout               → MessageResponse { message: "Đăng xuất thành công" }
- *   POST /api/auth/refresh              → { accessToken: string }
- *   POST /api/auth/register             → AccountResponse (HTTP 201)
- *   POST /api/auth/send-otp-check-email → { isSuccess: boolean }
- *   POST /api/auth/verify-otp           → { success: boolean }
- *   GET  /api/auth/account              → AccountResponse (requires Bearer <token>)
- *   POST /api/auth/forgot-password      → { success: boolean }
- *   POST /api/auth/reset-password       → { success: boolean }
- */
 
-import axios from "../utils/axios.customize";
+import axiosInstance from "@/utils/axios.customize";
 import {
   AccountResponse,
   ApiResponse,
@@ -42,31 +27,112 @@ import {
 } from "@/types/auth";
 
 // ============================================================================
-// 1. Constants & Token Storage
+// 1. Constants & API Configuration
 // ============================================================================
 
 const ACCESS_TOKEN_KEY = "phone_shop_access_token";
 
-/** Lấy Base URL của API, hỗ trợ client-side và server-side Next.js */
+/** Chỉ dùng cho social login redirect URL */
 function getBaseUrl(): string {
-  if (typeof window !== "undefined") {
-    return (
-      process.env.NEXT_PUBLIC_BACKEND_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      axios.defaults.baseURL ||
-      ""
-    );
-  }
+  const baseUrl =
+    typeof window !== "undefined"
+      ? process.env.NEXT_PUBLIC_BACKEND_URL
+      : process.env.BACKEND_INTERNAL_URL ||
+        process.env.NEXT_PUBLIC_BACKEND_URL;
+
   return (
-    process.env.BACKEND_INTERNAL_URL ||
-    process.env.NEXT_PUBLIC_BACKEND_URL ||
-    axios.defaults.baseURL ||
+    baseUrl ||
     "http://localhost:8080/api/"
-  );
+  ).replace(/\/?$/, "/");
 }
+
+// ============================================================================
+// 2. Axios Auth Helper
+// ============================================================================
+
+interface FetchApiError {
+  status: number;
+  data: BackendErrorResponse | string | null;
+  message: string;
+}
+
+function toFetchApiError(axiosError: unknown): FetchApiError {
+  // axiosError đã qua Response Interceptor của axios.customize.ts
+  // Interceptor reject với backendError object: { message, status, code }
+  const err = axiosError as any;
+
+  if (err && typeof err === "object") {
+    // Đã được transform bởi interceptor
+    if ("status" in err || "message" in err) {
+      return {
+        status: err.status ?? 0,
+        data: err,
+        message: typeof err.message === "string" ? err.message : "Lỗi không xác định",
+      };
+    }
+    // AxiosError chưa qua interceptor (edge case: network error)
+    if ("response" in err) {
+      const responseData = err.response?.data;
+      return {
+        status: err.response?.status ?? 0,
+        data: responseData ?? null,
+        message:
+          typeof responseData?.message === "string"
+            ? responseData.message
+            : err.message ?? "Lỗi không xác định",
+      };
+    }
+  }
+
+  return {
+    status: 0,
+    data: null,
+    message: "Không thể kết nối tới máy chủ. Vui lòng kiểm tra đường truyền và thử lại.",
+  };
+}
+
+async function fetchAuth<T>(
+  endpoint: string,
+  options: {
+    method?: string;
+    body?: string;
+    headers?: Record<string, string>;
+  } = {}
+): Promise<T> {
+  const path = endpoint.replace(/^\/+/, "");
+  const method = (options.method || "GET").toLowerCase() as
+    | "get" | "post" | "put" | "patch" | "delete";
+
+  const extraConfig = {
+    headers: options.headers ?? {},
+    withCredentials: true,
+  };
+
+  try {
+    let response;
+    if (options.body !== undefined) {
+      const bodyData = JSON.parse(options.body);
+      response = await axiosInstance[method]<T>(path, bodyData, extraConfig);
+    } else {
+      response = await (axiosInstance[method] as (
+        url: string,
+        config: object
+      ) => Promise<{ data: T }>)(path, extraConfig);
+    }
+    return response.data;
+  } catch (axiosError: unknown) {
+    throw toFetchApiError(axiosError);
+  }
+}
+
+
+// ============================================================================
+// 3. Access Token Storage
+// ============================================================================
 
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
+
   try {
     return localStorage.getItem(ACCESS_TOKEN_KEY);
   } catch {
@@ -76,27 +142,36 @@ export function getAccessToken(): string | null {
 
 export function setAccessToken(token: string): void {
   if (typeof window === "undefined") return;
+
   try {
     localStorage.setItem(ACCESS_TOKEN_KEY, token);
     localStorage.setItem("access_token", token);
+
     document.cookie = `access_token=${encodeURIComponent(
       token
     )}; path=/; max-age=86400; SameSite=Lax`;
   } catch {
-    console.log("err")
+    console.warn("Cannot save access token");
   }
 }
 
 export function removeAccessToken(): void {
   if (typeof window === "undefined") return;
+
   try {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem("access_token");
-    document.cookie = `access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+
+    document.cookie =
+      "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
   } catch {
-    console.log("err")
+    console.warn("Cannot remove access token");
   }
 }
+
+// ============================================================================
+// 4. User Mapping
+// ============================================================================
 
 export function toUser(account: AccountResponse): User {
   return {
@@ -115,30 +190,14 @@ export function toUser(account: AccountResponse): User {
   };
 }
 
-interface RejectedErrorPayload {
-  message?: string | Record<string, string>;
-  status?: number;
-  statusCode?: number;
-  code?: string;
-  response?: {
-    status?: number;
-    data?: BackendErrorResponse | string;
-  };
-}
+// ============================================================================
+// 5. Error Handling
+// ============================================================================
 
 function toAuthError(error: unknown): AuthError {
-  const err = (error && typeof error === "object"
-    ? error
-    : {}) as RejectedErrorPayload;
+  const err = error as FetchApiError;
 
-  const rawData =
-    err.response?.data && typeof err.response.data === "object"
-      ? err.response.data
-      : (err as BackendErrorResponse);
-
-  const status = err.response?.status ?? err.status ?? err.statusCode ?? 0;
-
-  if (status === 0 && !err.message && !err.response) {
+  if (!err || typeof err !== "object" || !("status" in err)) {
     return {
       code: "NETWORK_ERROR",
       message:
@@ -146,23 +205,36 @@ function toAuthError(error: unknown): AuthError {
     };
   }
 
-  const rawMessage = rawData?.message ?? err.message;
+  const status = err.status ?? 0;
+  const rawData = err.data;
+
+  const rawMessage =
+    rawData && typeof rawData === "object"
+      ? rawData.message
+      : typeof rawData === "string"
+        ? rawData
+        : err.message;
+
   const backendMessage =
     typeof rawMessage === "string"
       ? rawMessage
       : rawMessage && typeof rawMessage === "object"
         ? Object.values(rawMessage).join("; ")
-        : typeof err.response?.data === "string" && err.response.data.trim()
-          ? err.response.data
-          : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.";
+        : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.";
 
   const validationErrors =
-    rawMessage && typeof rawMessage === "object" ? rawMessage : undefined;
+    rawMessage && typeof rawMessage === "object"
+      ? rawMessage
+      : undefined;
 
   let errorCode: AuthError["code"] = "UNKNOWN_ERROR";
   let userMessage = backendMessage;
 
-  if (status === 406 || status === 401) {
+  if (status === 0) {
+    errorCode = "NETWORK_ERROR";
+    userMessage =
+      "Không thể kết nối tới máy chủ. Vui lòng kiểm tra đường truyền và thử lại.";
+  } else if (status === 406 || status === 401) {
     errorCode = "INVALID_CREDENTIALS";
     userMessage =
       backendMessage ||
@@ -174,35 +246,39 @@ function toAuthError(error: unknown): AuthError {
       "Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ hỗ trợ hoặc đặt lại mật khẩu.";
   } else if (status === 400) {
     const lower = backendMessage.toLowerCase();
+
     if (
       lower.includes("email") &&
       (lower.includes("exist") || lower.includes("đã tồn tại"))
     ) {
       errorCode = "EMAIL_TAKEN";
       userMessage = "Email này đã được đăng ký tài khoản.";
-    } else if (lower.includes("otp") || lower.includes("mã xác thực")) {
+    } else if (
+      lower.includes("otp") ||
+      lower.includes("mã xác thực")
+    ) {
       errorCode = "OTP_INVALID";
-      userMessage = backendMessage || "Mã xác thực OTP không chính xác.";
-    } else if (lower.includes("token") || lower.includes("expired")) {
+    } else if (
+      lower.includes("token") ||
+      lower.includes("expired")
+    ) {
       errorCode = "TOKEN_INVALID";
-      userMessage =
-        backendMessage ||
-        "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.";
     } else if (validationErrors) {
       errorCode = "VALIDATION_ERROR";
+      const firstVal = Object.values(validationErrors)[0];
       userMessage =
-        Object.values(validationErrors)[0] || "Dữ liệu không hợp lệ.";
+        (typeof firstVal === "string" ? firstVal : null) || "Dữ liệu không hợp lệ.";
     } else {
       errorCode = "VALIDATION_ERROR";
     }
   } else if (status === 404) {
     const lower = backendMessage.toLowerCase();
+
     if (lower.includes("refresh")) {
       errorCode = "TOKEN_EXPIRED";
       userMessage = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
     } else if (lower.includes("not found")) {
       errorCode = "USER_NOT_FOUND";
-      userMessage = backendMessage || "Không tìm thấy thông tin tài khoản.";
     }
   }
 
@@ -213,32 +289,50 @@ function toAuthError(error: unknown): AuthError {
   };
 }
 
-function authHeaders(): { headers?: Record<string, string> } {
-  const token = getAccessToken();
-  return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
-}
+// ============================================================================
+// 6. Authorization Headers - không cần nữa, Axios interceptor tự thêm Bearer token
+// ============================================================================
 
+// ============================================================================
+// 7. Login
+// ============================================================================
 
-export async function login(params: LoginParams): Promise<ApiResponse<User>> {
-  const credential = (params.userNameOrEmail ?? params.email ?? "").trim();
+export async function login(
+  params: LoginParams
+): Promise<ApiResponse<User>> {
+  const credential = (
+    params.userNameOrEmail ??
+    params.email ??
+    ""
+  ).trim();
+
   const payload: LoginRequest = {
     userNameOrEmail: credential,
     password: params.password,
   };
 
   try {
-    const res = await axios.post<LoginResponse>("auth/login", payload);
-    if (res.data.token?.accessToken) {
-      setAccessToken(res.data.token.accessToken);
+    const data = await fetchAuth<LoginResponse>("auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+
+    if (data.token?.accessToken) {
+      setAccessToken(data.token.accessToken);
     }
+
     return {
       ok: true,
-      data: toUser(res.data.user),
+      data: toUser(data.user),
     };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
+
+// ============================================================================
+// 8. Register
+// ============================================================================
 
 export async function register(
   params: RegisterParams
@@ -254,22 +348,26 @@ export async function register(
   };
 
   try {
-    const res = await axios.post<AccountResponse>(
-      "auth/register",
-      payload
-    );
+    const data = await fetchAuth<AccountResponse>("auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
 
     return {
       ok: true,
       data: {
-        email: res.data.email,
-        account: res.data,
+        email: data.email,
+        account: data,
       },
     };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
+
+// ============================================================================
+// 9. Send OTP
+// ============================================================================
 
 export async function sendOtpCheckEmail(
   params: ValidateRequestDTO | SendOtpParams
@@ -280,11 +378,15 @@ export async function sendOtpCheckEmail(
   };
 
   try {
-    const res = await axios.post<SendOtpResponse>(
+    const data = await fetchAuth<SendOtpResponse>(
       "auth/send-otp-check-email",
-      payload
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
     );
-    return { ok: true, data: res.data };
+
+    return { ok: true, data };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
@@ -293,12 +395,23 @@ export async function sendOtpCheckEmail(
 export async function resendOtp(
   params: ResendOtpParams
 ): Promise<ApiResponse<{ resent: boolean }>> {
-  const res = await sendOtpCheckEmail({ email: params.email });
+  const res = await sendOtpCheckEmail({
+    email: params.email,
+  });
+
   if (!res.ok) {
     return { ok: false, error: res.error };
   }
-  return { ok: true, data: { resent: res.data.isSuccess } };
+
+  return {
+    ok: true,
+    data: { resent: res.data.isSuccess },
+  };
 }
+
+// ============================================================================
+// 10. Verify OTP
+// ============================================================================
 
 export async function verifyOtp(
   params: VerifyOtpParams
@@ -321,26 +434,37 @@ export async function verifyOtp(
   };
 
   try {
-    const res = await axios.post<VerifyOtpResponse>(
+    const data = await fetchAuth<VerifyOtpResponse>(
       "auth/verify-otp",
-      payload
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
     );
 
-    if (!res.data.success) {
+    if (!data.success) {
       return {
         ok: false,
         error: {
           code: "OTP_INVALID",
-          message: "Mã xác thực không đúng hoặc đã hết hạn. Vui lòng thử lại.",
+          message:
+            "Mã xác thực không đúng hoặc đã hết hạn. Vui lòng thử lại.",
         },
       };
     }
 
-    return { ok: true, data: { verified: true } };
+    return {
+      ok: true,
+      data: { verified: true },
+    };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
+
+// ============================================================================
+// 11. Forgot Password
+// ============================================================================
 
 export async function requestPasswordReset(
   params: RequestResetParams | ForgotPasswordRequest
@@ -350,15 +474,26 @@ export async function requestPasswordReset(
   };
 
   try {
-    const res = await axios.post<{ success: boolean }>(
+    const data = await fetchAuth<{ success: boolean }>(
       "auth/forgot-password",
-      payload
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
     );
-    return { ok: true, data: { sent: res.data.success } };
+
+    return {
+      ok: true,
+      data: { sent: data.success },
+    };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
+
+// ============================================================================
+// 12. Verify Reset Token
+// ============================================================================
 
 export async function verifyResetToken(
   token?: string | null
@@ -368,14 +503,21 @@ export async function verifyResetToken(
       ok: false,
       error: {
         code: "TOKEN_INVALID",
-        message: "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+        message:
+          "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
       },
     };
   }
 
-  return { ok: true, data: { valid: true } };
+  return {
+    ok: true,
+    data: { valid: true },
+  };
 }
 
+// ============================================================================
+// 13. Reset Password
+// ============================================================================
 
 export async function resetPassword(
   params: ResetPasswordParams
@@ -386,54 +528,97 @@ export async function resetPassword(
   };
 
   try {
-    const res = await axios.post<{ success: boolean }>(
+    const data = await fetchAuth<{ success: boolean }>(
       "auth/reset-password",
-      payload
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
     );
-    return { ok: true, data: { success: res.data.success } };
+
+    return {
+      ok: true,
+      data: { success: data.success },
+    };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
 
-export async function getAccount(): Promise<ApiResponse<AccountResponse>> {
+// ============================================================================
+// 14. Get Current Account
+// ============================================================================
+
+export async function getAccount(): Promise<
+  ApiResponse<AccountResponse>
+> {
   try {
-    const res = await axios.get<AccountResponse>(
-      "auth/account",
-      authHeaders()
-    );
-    return { ok: true, data: res.data };
+    const data = await fetchAuth<AccountResponse>("auth/account", {
+      method: "GET",
+    });
+
+    return { ok: true, data };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
 }
+
+// ============================================================================
+// 15. Logout
+// ============================================================================
 
 export async function logout(): Promise<void> {
   try {
-    await axios.post<MessageResponse>("auth/logout", {}, authHeaders());
-  } catch {
+    await fetchAuth<MessageResponse>("auth/logout", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  } catch (error) {
+    console.warn("Logout API error:", error);
   } finally {
     removeAccessToken();
   }
 }
 
+// ============================================================================
+// 16. Refresh Access Token
+// ============================================================================
+
 export async function refreshAccessToken(): Promise<
   ApiResponse<RefreshTokenResponse>
 > {
   try {
-    const res = await axios.post<RefreshTokenResponse>("auth/refresh", {});
-    if (res.data.accessToken) {
-      setAccessToken(res.data.accessToken);
+    const data = await fetchAuth<RefreshTokenResponse>(
+      "auth/refresh",
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      }
+    );
+
+    if (data.accessToken) {
+      setAccessToken(data.accessToken);
     }
-    return { ok: true, data: res.data };
+
+    return { ok: true, data };
   } catch (error) {
     removeAccessToken();
     return { ok: false, error: toAuthError(error) };
   }
 }
 
+// ============================================================================
+// 17. Social Login
+// ============================================================================
+
 export async function getAuthProviders(): Promise<AuthProvider[]> {
-  return [{ id: "google", name: "Google", isDefault: true }];
+  return [
+    {
+      id: "google",
+      name: "Google",
+      isDefault: true,
+    },
+  ];
 }
 
 export async function loginWithSocial(
@@ -441,8 +626,14 @@ export async function loginWithSocial(
 ): Promise<ApiResponse<User>> {
   if (providerId === "google") {
     if (typeof window !== "undefined") {
-      window.location.href = `${getBaseUrl()}/oauth2/authorization/google`;
+      const backendRoot = (
+        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080/api"
+      ).replace(/\/api\/?$/, "");
+
+      window.location.href =
+        `${backendRoot}/oauth2/authorization/google`;
     }
+
     return {
       ok: true,
       data: {

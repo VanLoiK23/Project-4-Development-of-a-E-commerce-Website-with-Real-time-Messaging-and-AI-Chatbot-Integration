@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
-const backendInternalUrl =
+const rawBackendUrl =
   process.env.BACKEND_INTERNAL_URL || "http://backend:8080";
+const cleanBackendUrl = rawBackendUrl
+  .trim()
+  .replace(/\/api\/?$/, "")
+  .replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   images: {
@@ -18,7 +22,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: `${backendInternalUrl}/api/:path*`,
+        destination: `${cleanBackendUrl}/api/:path*`,
       },
     ];
   },

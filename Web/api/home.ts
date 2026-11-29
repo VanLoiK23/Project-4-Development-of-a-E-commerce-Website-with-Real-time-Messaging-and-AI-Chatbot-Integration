@@ -6,6 +6,7 @@ import {
   transformProductResponse,
   buildAspectLeaders,
 } from "@/lib/adapters/product";
+import axiosInstance from "@/utils/axios.customize";
 
 export type ApiResponse<T> =
   | { ok: true; data: T }
@@ -31,6 +32,12 @@ export function getApiBaseUrl(): string {
   return url;
 }
 
+/** Helper gọi Axios với fallback graceful */
+async function axiosGet<T>(url: string): Promise<T> {
+  const res = await axiosInstance.get<T>(url);
+  return res.data;
+}
+
 /**
  * Fetches homepage data (catalog, collections, slides, posts, aspect leaders, filterOptions).
  * Connects directly to Backend HomeController endpoints:
@@ -48,48 +55,22 @@ export async function getHomeData(
     };
   }
 
-  const baseUrl = getApiBaseUrl();
-
   try {
     // 1. Fetch catalog products (page 0, limit 8 as configured in BE)
-    const productsPromise = fetch(`${baseUrl}products?sort=popular&page=0`, {
-      cache: "no-store",
-    }).then(async (res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status} from /api/products`);
-
-      return res.json();
-    });
+    const productsPromise = axiosGet<any>("products?sort=popular&page=0");
 
     // 2. Fetch slides from /api/slide
-    const slidesPromise = fetch(`${baseUrl}slide`, {
-      cache: "no-store",
-    }).then(async (res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status} from /api/slide`);
-      return res.json();
-    });
+    const slidesPromise = axiosGet<any>("slide");
 
     // 3. Fetch posts from /api/blog
-    const postsPromise = fetch(`${baseUrl}blog?page=1&limit=3&sortBy=createAt`, {
-      cache: "no-store",
-    }).then(async (res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status} from /api/blog`);
-      return res.json();
-    });
+    const postsPromise = axiosGet<any>("blog?page=1&limit=3&sortBy=createAt");
 
     // 4. Fetch curated collections
     const collectionsPromise = Promise.all([
-      fetch(`${baseUrl}products?collection=flagship&page=0`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-      fetch(`${baseUrl}products?collection=upperMid&page=0`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-      fetch(`${baseUrl}products?collection=mid&page=0`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-      fetch(`${baseUrl}products?collection=gaming&page=0`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
+      axiosGet<any>("products?collection=flagship&page=0").catch(() => null),
+      axiosGet<any>("products?collection=upperMid&page=0").catch(() => null),
+      axiosGet<any>("products?collection=mid&page=0").catch(() => null),
+      axiosGet<any>("products?collection=gaming&page=0").catch(() => null),
     ]);
 
     const [productsRaw, slidesRaw, postsRaw, collectionsRaw] = await Promise.allSettled([
@@ -208,23 +189,9 @@ export async function getRecommendations(
     };
   }
 
-  const baseUrl = getApiBaseUrl();
-
   try {
-    // Attempt to call /api/products/recommend (or fallback to /api/products/recommend)
-    const res = await fetch(`${baseUrl}products/recommend`, {
-      cache: "no-store",
-    }).catch(() => null);
+    const data = await axiosGet<any>("products/recommend");
 
-    if (!res || !res.ok) {
-      // Backend endpoint might not be ready yet: gracefully return empty array
-      return {
-        ok: true,
-        data: [],
-      };
-    }
-
-    const data = await res.json();
     const rawList = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
 
     const recommendations: Recommendation[] = rawList.map((item: any) => {
@@ -247,7 +214,7 @@ export async function getRecommendations(
       ok: true,
       data: recommendations,
     };
-  } catch (err) {
+  } catch {
     // Return empty array if not ready
     return {
       ok: true,

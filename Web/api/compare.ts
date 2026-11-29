@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from "@/api/home";
+import axiosInstance from "@/utils/axios.customize";
 
 export interface CompareVariant {
   maPhienBanSP: number;
@@ -107,40 +107,18 @@ export async function getCompareProducts(
     return { ok: false, error: "Vui lòng chọn sản phẩm để so sánh" };
   }
 
-  const baseUrl = getApiBaseUrl();
   const queryParam = variants && variants.trim().length > 0 ? `?variants=${variants}` : "";
-  const requestUrl = `${baseUrl}products/compare/${slugs}${queryParam}`;
+  const requestPath = `products/compare/${slugs}${queryParam}`;
 
   try {
-    const res = await fetch(requestUrl, {
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      let errorMsg = `Lỗi máy chủ (${res.status})`;
-      try {
-        const errorData = await res.json();
-        if (errorData?.message) errorMsg = errorData.message;
-      } catch {
-        try {
-          const text = await res.text();
-          if (text) errorMsg = text;
-        } catch {}
-      }
-      return { ok: false, error: errorMsg };
-    }
-
-    const data: CompareProductItem[] = await res.json();
-    return { ok: true, data: Array.isArray(data) ? data : [] };
+    const res = await axiosInstance.get<CompareProductItem[]>(requestPath);
+    return { ok: true, data: Array.isArray(res.data) ? res.data : [] };
   } catch (error: unknown) {
     console.error("Failed to fetch compare products:", error);
-    return {
-      ok: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Không thể kết nối đến máy chủ so sánh sản phẩm.",
-    };
+    const err = error as any;
+    const errorMsg =
+      err?.message || "Không thể kết nối đến máy chủ so sánh sản phẩm.";
+    return { ok: false, error: errorMsg };
   }
 }
 
@@ -152,7 +130,6 @@ export async function searchProductsForCompare(
   keyword?: string,
   brand?: string
 ): Promise<ApiResponse<CompareProductItem[]>> {
-  const baseUrl = getApiBaseUrl();
   const params = new URLSearchParams();
   params.set("sort", "popular");
   if (keyword && keyword.trim().length > 0) {
@@ -162,18 +139,9 @@ export async function searchProductsForCompare(
     params.set("brands", brand.trim());
   }
 
-  const requestUrl = `${baseUrl}products?${params.toString()}`;
-
   try {
-    const res = await fetch(requestUrl, {
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: `Lỗi máy chủ (${res.status})` };
-    }
-
-    const json = await res.json();
+    const res = await axiosInstance.get<any>(`products?${params.toString()}`);
+    const json = res.data;
     let content: CompareProductItem[] = [];
 
     if (Array.isArray(json)) {
@@ -189,12 +157,10 @@ export async function searchProductsForCompare(
     return { ok: true, data: content };
   } catch (error: unknown) {
     console.error("Failed to search products for compare:", error);
+    const err = error as any;
     return {
       ok: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Không thể tải danh sách sản phẩm.",
+      error: err?.message || "Không thể tải danh sách sản phẩm.",
     };
   }
 }

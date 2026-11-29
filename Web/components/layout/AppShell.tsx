@@ -19,7 +19,7 @@ export interface AppShellProps {
  */
 export function AppShell({
   children,
-  cartItemCount = 0,
+  cartItemCount,
   className,
 }: AppShellProps) {
   return (

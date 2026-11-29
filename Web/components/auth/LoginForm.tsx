@@ -11,6 +11,7 @@ import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { login } from "@/api/auth";
 import { getSafeRedirectUrl } from "@/lib/safe-redirect";
 import { validateEmail } from "@/lib/validation";
+import { useAuth } from "@/context/AuthContext";
 import type { AuthMode } from "@/types/auth";
 
 interface LoginFormProps {
@@ -27,6 +28,7 @@ interface LoginFormProps {
 export function LoginForm({ onSwitchMode }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { setAuth } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,8 +72,11 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
       const res = await login({ userNameOrEmail: email, password });
 
       if (res.ok) {
-        // BE trả về accessToken trong LoginResponse.token.accessToken
-        // Lưu vào memory/cookie (không dùng localStorage theo AGENTS.md)
+        // Cập nhật AuthContext ngay lập tức để Header/Navbar phản ánh trạng thái đăng nhập
+        setAuth({
+          isAuthenticated: true,
+          user: res.data,
+        });
         const nextUrl = getSafeRedirectUrl(searchParams.get("next"), "/");
         router.push(nextUrl);
         return;

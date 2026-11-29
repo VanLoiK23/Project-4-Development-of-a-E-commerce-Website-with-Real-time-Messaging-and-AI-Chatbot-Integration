@@ -18,4 +18,11 @@ public interface ProductItemFeatureRepository extends JpaRepository<ProductItemF
 			  AND LOWER(f.id.config) LIKE 'smooth_tau0.6_%'
 			""")
 	List<ProductItemFeatureEntity> findSmoothByProductIds(@Param("ids") Collection<Integer> ids);
+
+	@Query("""
+			SELECT f FROM ProductItemFeatureEntity f
+			WHERE f.id.idSp = :id
+			  AND LOWER(f.id.config) LIKE 'smooth_tau0.6_%'
+			""")
+	List<ProductItemFeatureEntity> findSmoothByProductIds(@Param("id") Integer id);
 }

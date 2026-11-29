@@ -118,7 +118,7 @@ async function HomeDynamicContent({
 
 export default function HomePage({ searchParams }: HomePageProps) {
   return (
-    <AppShell cartItemCount={2}>
+    <AppShell>
       {/* Dynamic catalog & recommendation stream wrapped in Suspense for prerender safety */}
       <Suspense fallback={<HomeLoadingFallback />}>
         <HomeDynamicContent searchParams={searchParams} />

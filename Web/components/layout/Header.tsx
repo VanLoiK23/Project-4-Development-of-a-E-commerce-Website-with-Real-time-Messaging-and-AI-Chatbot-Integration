@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { Container } from "@/components/layout/Container";
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 
 export interface HeaderProps {
   cartItemCount?: number;
@@ -64,10 +65,12 @@ const MOBILE_SUPPORT_LINKS: { label: string; href: string; icon: React.Component
  * - design-tokens.md §1 (Brand & Foundation colors), §6 (Focus tokens), §11 (Z-index)
  * - design-decisions.md §1.2 & §2 (Amber reserved for AI with charcoal text; on-dark white focus ring)
  */
-export function Header({ cartItemCount = 0, className }: HeaderProps) {
+export function Header({ cartItemCount, className }: HeaderProps) {
   const pathname = usePathname();
   const authContext = useAuth();
   const auth = authContext?.auth ?? { isAuthenticated: false, user: null };
+  const { cartCount } = useCart();
+  const displayCartCount = cartItemCount !== undefined ? cartItemCount : cartCount;
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -229,12 +232,12 @@ export function Header({ cartItemCount = 0, className }: HeaderProps) {
               <Link
                 href="/cart"
                 className="relative p-2 rounded-md text-ink-inverse hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors duration-150 min-w-[44px] min-h-[44px] flex items-center justify-center"
-                aria-label={`Giỏ hàng${cartItemCount > 0 ? `, ${cartItemCount} sản phẩm` : ""}`}
+                aria-label={`Giỏ hàng${displayCartCount > 0 ? `, ${displayCartCount} sản phẩm` : ""}`}
               >
                 <Icon icon={ShoppingCart} size={20} />
-                {cartItemCount > 0 && (
+                {displayCartCount > 0 && (
                   <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-ai text-ink text-[11px] font-bold flex items-center justify-center leading-none">
-                    {cartItemCount > 99 ? "99+" : cartItemCount}
+                    {displayCartCount > 99 ? "99+" : displayCartCount}
                   </span>
                 )}
               </Link>
@@ -243,11 +246,11 @@ export function Header({ cartItemCount = 0, className }: HeaderProps) {
               <Link
                 href={auth.isAuthenticated ? "/account" : "/login"}
                 className="p-2 rounded-md text-ink-inverse hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors duration-150 min-w-[44px] min-h-[44px] flex items-center gap-1.5"
-                aria-label={auth.isAuthenticated ? `Tài khoản (${auth.user?.name || "Người dùng"})` : "Đăng nhập tài khoản"}
+                aria-label={auth.isAuthenticated ? `Tài khoản (${auth.user?.fullName || "Người dùng"})` : "Đăng nhập tài khoản"}
               >
                 <Icon icon={User} size={20} />
                 <span className="hidden lg:inline text-xs font-medium text-white/90 max-w-[90px] truncate">
-                  {auth.isAuthenticated ? auth.user?.name || "Tài khoản" : "Tài khoản"}
+                  {auth.isAuthenticated ? auth.user?.fullName || "Tài khoản" : "Tài khoản"}
                 </span>
               </Link>
             </div>
@@ -446,7 +449,7 @@ export function Header({ cartItemCount = 0, className }: HeaderProps) {
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-medium text-ink-inverse truncate">
-                    {auth.user?.name || "Khách hàng"}
+                    {auth.user?.fullName || "Khách hàng"}
                   </span>
                   <span className="text-[11px] text-white/50 truncate">
                     {auth.user?.email || ""}

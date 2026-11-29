@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthWrapper } from "@/context/AuthContext";
+import { CartProvider } from "@/context/CartContext";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin", "vietnamese"],
@@ -26,7 +27,9 @@ export default function RootLayout({
   return (
     <html lang="vi" suppressHydrationWarning className={`h-full antialiased ${jakarta.variable}`}>
       <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
-        <AuthWrapper>{children}</AuthWrapper>
+        <AuthWrapper>
+          <CartProvider>{children}</CartProvider>
+        </AuthWrapper>
       </body>
     </html>
   );

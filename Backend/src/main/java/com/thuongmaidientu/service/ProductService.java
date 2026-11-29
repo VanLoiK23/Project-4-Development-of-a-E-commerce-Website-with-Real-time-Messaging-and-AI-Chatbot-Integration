@@ -85,4 +85,5 @@ public interface ProductService {
 
 	List<ProductResponse> fetchProductForCompare(String slugs, List<Integer> variantIds);
 
+	ProductResponse findProductBySlug(String slug);
 }

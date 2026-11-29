@@ -124,10 +124,12 @@ export function transformProductResponse(res: any): Product {
     for (const v of rawVariants) {
       const storageLabel = v.romLabel || v.storageLabel || "Tiêu chuẩn";
       const colorName = v.colorName || v.tenMauSac || "";
+      const variantIdNum = v.maPhienBanSP ? Number(v.maPhienBanSP) : v.maPB ? Number(v.maPB) : !isNaN(Number(v.id)) ? Number(v.id) : undefined;
       const colorSwatch: ColorSwatch = {
         key: colorName ? colorName.toLowerCase().replace(/\s+/g, "-") : "default",
         name: colorName || "Mặc định",
         tokenOrClass: getColorSwatchClass(colorName),
+        maPhienBanSp: variantIdNum,
       };
 
       const variantPrice = Number(v.price ?? v.priceSale ?? price);
@@ -140,6 +142,7 @@ export function transformProductResponse(res: any): Product {
       if (!storageMap.has(storageLabel)) {
         storageMap.set(storageLabel, {
           id: String(v.maPhienBanSP || v.id || `${id}-${storageLabel}`),
+          maPhienBanSp: variantIdNum,
           storageLabel,
           price: variantPrice,
           originalPrice: variantOriginalPrice,

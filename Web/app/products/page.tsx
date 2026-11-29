@@ -168,7 +168,7 @@ async function ProductsDynamicContent({
 
 export default function ProductsPage({ searchParams }: ProductsPageProps) {
   return (
-    <AppShell cartItemCount={2}>
+    <AppShell>
       {/* Streamable dynamic product catalog wrapped in Suspense for prerender safety */}
       <Suspense fallback={<ProductsLoadingFallback />}>
         <ProductsDynamicContent searchParams={searchParams} />

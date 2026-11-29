@@ -3,12 +3,14 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Heart,
   GitCompare,
   Check,
   ShoppingCart,
   Zap,
+  Loader2,
 } from "lucide-react";
 import { Product, StorageVariant, ColorSwatch } from "@/types/product";
 import { PhonePlaceholder } from "@/mocks/phone-placeholder";
@@ -21,6 +23,7 @@ import { useFavorites } from "@/hooks/use-favorites";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 
 export interface ProductCardProps {
   product: Product;
@@ -108,18 +111,61 @@ export function ProductCard({
     );
   };
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const router = useRouter();
+  const { addToCart } = useCart();
+  const [isAdding, setIsAdding] = useState(false);
+  const [isAdded, setIsAdded] = useState(false);
 
-    onAddToCart?.(product, selectedVariant, selectedColor);
+  // Helper to extract variant ID
+  const getSelectedVariantId = (): number => {
+    if (selectedColor?.maPhienBanSp) return Number(selectedColor.maPhienBanSp);
+    if (selectedVariant.maPhienBanSp) return Number(selectedVariant.maPhienBanSp);
+    const parsedId = Number(selectedVariant.id);
+    if (!isNaN(parsedId) && parsedId > 0) return parsedId;
+    return 1;
   };
 
-  const handleBuyNow = (e: React.MouseEvent) => {
+  const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    onBuyNow?.(product, selectedVariant, selectedColor);
+    if (!auth.isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    const variantId = getSelectedVariantId();
+    setIsAdding(true);
+    try {
+      const res = await addToCart(variantId, 1);
+      if (res.ok) {
+        setIsAdded(true);
+        setTimeout(() => setIsAdded(false), 2000);
+      }
+      onAddToCart?.(product, selectedVariant, selectedColor);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleBuyNow = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!auth.isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    const variantId = getSelectedVariantId();
+    setIsAdding(true);
+    try {
+      await addToCart(variantId, 1);
+      onBuyNow?.(product, selectedVariant, selectedColor);
+      router.push("/cart");
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   return (
@@ -201,7 +247,7 @@ export function ProductCard({
 
       {/* Variant and color selection */}
       <div className="px-4 py-2 space-y-2.5">
-        {product.variants.length > 1 && (
+        {product.variants.length > 0 && (
           <div
             className="flex flex-wrap gap-1.5"
             role="radiogroup"
@@ -209,6 +255,7 @@ export function ProductCard({
           >
             {product.variants.map((v) => {
               const active = v.id === selectedVariant.id;
+              const isSingle = product.variants.length === 1;
 
               return (
                 <button
@@ -218,8 +265,9 @@ export function ProductCard({
                   aria-checked={active}
                   onClick={(e) => handleSelectVariant(e, v)}
                   className={cn(
-                    "text-xs px-2.5 py-1 rounded-md transition-colors cursor-pointer border",
+                    "text-xs px-2.5 py-1 rounded-md transition-colors border",
                     "focus-visible:outline-2 focus-visible:outline-brand",
+                    isSingle ? "cursor-default" : "cursor-pointer",
                     active
                       ? "bg-brand text-ink-inverse border-brand font-medium"
                       : "bg-surface text-ink-2 border-line hover:bg-surface-subtle"
@@ -328,48 +376,51 @@ export function ProductCard({
           </button>
         </div>
 
-        {auth.isAuthenticated && (
-          <>
-            {/* Shopping actions */}
-            <div className="grid grid-cols-2 gap-2">
-              {/* Add to cart */}
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={!onAddToCart || !selectedVariant.inStock || !auth.isAuthenticated}
-                className={cn(
-                  "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line",
-                  "bg-surface text-ink-2 text-xs sm:text-sm font-semibold",
-                  "hover:bg-surface-subtle hover:border-brand hover:text-brand",
-                  "transition-all duration-200 cursor-pointer",
-                  "focus-visible:outline-2 focus-visible:outline-brand",
-                  "disabled:opacity-50 disabled:cursor-not-allowed"
-                )}
-              >
-                <ShoppingCart size={16} />
-                <span>+ Giỏ hàng</span>
-              </button>
+        {/* Shopping actions */}
+        <div className="grid grid-cols-2 gap-2">
+          {/* Add to cart */}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!selectedVariant.inStock || isAdding}
+            className={cn(
+              "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line",
+              "bg-surface text-ink-2 text-xs sm:text-sm font-semibold",
+              "hover:bg-surface-subtle hover:border-brand hover:text-brand",
+              "transition-all duration-200 cursor-pointer",
+              "focus-visible:outline-2 focus-visible:outline-brand",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              isAdded && "border-success text-success hover:border-success hover:text-success"
+            )}
+          >
+            {isAdding ? (
+              <Loader2 size={16} className="animate-spin text-brand" />
+            ) : isAdded ? (
+              <Check size={16} className="text-success" />
+            ) : (
+              <ShoppingCart size={16} />
+            )}
+            <span>{isAdded ? "Đã thêm" : "+ Giỏ hàng"}</span>
+          </button>
 
-              {/* Buy now */}
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={!onBuyNow || !selectedVariant.inStock || !auth.isAuthenticated}
-                className={cn(
-                  "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg",
-                  "bg-brand text-ink-inverse text-xs sm:text-sm font-semibold",
-                  "hover:bg-brand-hover hover:shadow-sm",
-                  "transition-all duration-200 cursor-pointer",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                  "disabled:opacity-50 disabled:cursor-not-allowed"
-                )}
-              >
-                <Zap size={16} />
-                <span>Mua ngay</span>
-              </button>
-            </div>
-          </>
-        )}
+          {/* Buy now */}
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={!selectedVariant.inStock || isAdding}
+            className={cn(
+              "h-10 inline-flex items-center justify-center gap-1.5 rounded-lg",
+              "bg-brand text-ink-inverse text-xs sm:text-sm font-semibold",
+              "hover:bg-brand-hover hover:shadow-sm",
+              "transition-all duration-200 cursor-pointer",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+              "disabled:opacity-50 disabled:cursor-not-allowed"
+            )}
+          >
+            <Zap size={16} />
+            <span>Mua ngay</span>
+          </button>
+        </div>
       </div>
     </article>
   );

@@ -1,6 +1,7 @@
 package com.thuongmaidientu.service.impl;
 
 import com.thuongmaidientu.mapper.CategoryMapper;
+import com.thuongmaidientu.mapper.CommentProductMapper;
 import com.thuongmaidientu.mapper.KhuVucKhoMapper;
 import com.thuongmaidientu.mapper.ProductVariantMapper;
 import com.thuongmaidientu.mapper.ProductMapper;
@@ -41,11 +42,13 @@ import com.thuongmaidientu.entity.ProductVariantEntity;
 import com.thuongmaidientu.entity.XuatXuEntity;
 import com.thuongmaidientu.entity.CategoryEntity;
 import com.thuongmaidientu.entity.KhuVucKhoEntity;
+import com.thuongmaidientu.entity.ProductAspectScoreEntity;
 import com.thuongmaidientu.entity.ProductEntity;
 import com.thuongmaidientu.entity.ProductItemFeatureEntity;
 import com.thuongmaidientu.repository.CategoryRepository;
 import com.thuongmaidientu.repository.KhuVucKhoRepository;
 import com.thuongmaidientu.repository.ProductItemFeatureRepository;
+import com.thuongmaidientu.repository.ProductAspectScoreRepository;
 import com.thuongmaidientu.repository.ProductRepository;
 import com.thuongmaidientu.repository.XuatxuRepository;
 import com.thuongmaidientu.service.CartService;
@@ -70,6 +73,10 @@ public class ProductServiceImpl implements ProductService {
 
 	private final ProductMapper productMapper;
 
+	private final ProductVariantMapper pBanSanPhamMapper;
+
+	private final CommentProductMapper commentProductMapper;
+
 	private final ProductRepository productRepository;
 
 	private final ProductVariantService phienbansanphamService;
@@ -90,9 +97,9 @@ public class ProductServiceImpl implements ProductService {
 
 	private final CategoryRepository categoryRepository;
 
-	private final ProductVariantMapper pBanSanPhamMapper;
-
 	private final ProductItemFeatureRepository productItemFeatureRepository;
+
+	private final ProductAspectScoreRepository productAspectScoreRepository;
 
 	@Override
 	public List<ProductDTO> findAll(Pageable pageable) {
@@ -303,7 +310,6 @@ public class ProductServiceImpl implements ProductService {
 			dto.setHinhAnh((String) record[4]);
 			dto.setMap((Integer) record[5]);
 			;
-
 		}
 
 		return dto;
@@ -563,6 +569,40 @@ public class ProductServiceImpl implements ProductService {
 
 			result.add(dto);
 		}
+
+		return result;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ProductResponse findProductBySlug(String slug) {
+		ProductEntity product = productRepository.findByAlias(slug)
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm: " + slug));
+
+		Map<String, Integer> mentionByAspect = productAspectScoreRepository
+				.findById_IdSp(product.getId())
+				.stream()
+				.collect(Collectors.toMap(
+						s -> s.getId().getAspect(),
+						s -> s.getNMentions() != null ? s.getNMentions() : 0,
+						(existing, replacement) -> existing));
+
+		List<ProductItemFeatureEntity> featuresByProduct = productItemFeatureRepository
+				.findSmoothByProductIds(product.getId().intValue())
+				.stream()
+				.peek(item -> {
+					String aspect = item.getId().getAspect();
+					item.setMentionCount(mentionByAspect.getOrDefault(aspect, 0));
+				})
+				.collect(Collectors.toList());
+
+		ProductResponse result = productMapper.toResponse(product, featuresByProduct);
+
+		result.setListcomment(
+				product.getListcomment()
+						.stream()
+						.map(commentProductMapper::toResponse)
+						.collect(Collectors.toList()));
 
 		return result;
 	}

@@ -3,6 +3,7 @@ package com.thuongmaidientu.repository;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -53,14 +54,58 @@ public interface CommentProductRepository extends JpaRepository<CommentProductEn
 
 	List<CommentProductEntity> findByProduct(ProductEntity product);
 
+	Page<CommentProductEntity> findByProduct_Id(Long productId, Pageable pageable);
+
+	@Query(value = """
+			SELECT c.*
+			FROM comment_and_rate c
+			JOIN sanpham p ON p.masp = c.id_sp
+			WHERE p.alias = :alias
+			  AND c.is_valid = TRUE
+			  AND (:rating IS NULL OR ROUND(c.rate) = :rating)
+			  AND (
+			      :aspect IS NULL
+			      OR EXISTS (
+			          SELECT 1
+			          FROM jsonb_array_elements(
+			              COALESCE(c.absa_aspects, '[]'::jsonb)
+			          ) AS a
+			          WHERE a ->> 'a' = :aspect
+			      )
+			  )
+			ORDER BY c.ngay_danhgia DESC
+			""", countQuery = """
+						SELECT COUNT(*)
+						FROM comment_and_rate c
+						JOIN sanpham p ON p.masp = c.id_sp
+						WHERE p.alias = :alias
+						  AND c.is_valid = TRUE
+			              AND (:rating IS NULL OR ROUND(c.rate) = :rating)
+						  AND (
+						      :aspect IS NULL
+						      OR EXISTS (
+						          SELECT 1
+						          FROM jsonb_array_elements(
+						              COALESCE(c.absa_aspects, '[]'::jsonb)
+						          ) AS a
+						          WHERE a ->> 'a' = :aspect
+						      )
+						  )
+						""", nativeQuery = true)
+	Page<CommentProductEntity> findByProductAliasAndFilters(
+			@Param("alias") String alias,
+			@Param("rating") Double rating,
+			@Param("aspect") String aspect,
+			Pageable pageable);
+
 	@Modifying
 	@Transactional
 	void deleteByProduct(ProductEntity product);
-	
-	@Query(value="""
-		   SELECT cm.* 
-                FROM comment_and_rate as cm
-                WHERE cm.id_sp = ?1 AND cm.order_id = ?2 AND cm.id_user = ?3
-		""",nativeQuery = true)
-	List<CommentProductEntity> findByProductIdAndOrderId(Integer masp,Integer orderId,Integer clientId);
+
+	@Query(value = """
+			   SELECT cm.*
+			              FROM comment_and_rate as cm
+			              WHERE cm.id_sp = ?1 AND cm.order_id = ?2 AND cm.id_user = ?3
+			""", nativeQuery = true)
+	List<CommentProductEntity> findByProductIdAndOrderId(Integer masp, Integer orderId, Integer clientId);
 }

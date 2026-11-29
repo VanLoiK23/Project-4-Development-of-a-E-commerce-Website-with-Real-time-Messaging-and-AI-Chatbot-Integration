@@ -1,6 +1,7 @@
 package com.thuongmaidientu.repository;
 
 import java.util.Date;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -12,6 +13,8 @@ import com.thuongmaidientu.entity.KhachHangEntity;
 import jakarta.transaction.Transactional;
 
 public interface KhachHangRepository extends JpaRepository<KhachHangEntity, Long> {
+
+	Optional<KhachHangEntity> findByEmail(String email);
 
 	@Modifying
 	@Transactional

@@ -77,9 +77,7 @@ public class AuthController {
 
 	@GetMapping("/account")
 	public ResponseEntity<AccountResponse> findAccount(Authentication authentication) {
-		UserEntity user = currentUser(authentication);
-
-		return ResponseEntity.ok(authService.findAccount(user.getEmail()));
+		return ResponseEntity.ok(authService.findAccount(currentUser(authentication)));
 	}
 
 	@PostMapping("/forgot-password")
@@ -98,14 +96,30 @@ public class AuthController {
 		return ResponseEntity.ok(Map.of("success", success));
 	}
 
-	private UserEntity currentUser(Authentication authentication) {
+	private String currentUser(Authentication authentication) {
 
-		if (authentication == null || authentication.getPrincipal() == null) {
-
-			throw new IllegalStateException("Không xác định được người dùng hiện tại");
+		if (authentication == null || !authentication.isAuthenticated()) {
+			throw new IllegalStateException(
+					"Không xác định được người dùng hiện tại");
 		}
 
-		return (UserEntity) authentication.getPrincipal();
+		String email = authentication.getName();
+
+		return email;
 	}
+
+	// private UserEntity currentUser(Authentication authentication) {
+
+	// if (authentication == null || !authentication.isAuthenticated()) {
+	// throw new IllegalStateException(
+	// "Không xác định được người dùng hiện tại");
+	// }
+
+	// String email = authentication.getName();
+
+	// return userRepository.findByEmail(email)
+	// .orElseThrow(() -> new IllegalStateException(
+	// "Không tìm thấy tài khoản"));
+	// }
 
 }
