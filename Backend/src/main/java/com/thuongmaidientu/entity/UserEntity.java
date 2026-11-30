@@ -2,9 +2,6 @@ package com.thuongmaidientu.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.Builder.Default;
-
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -37,13 +34,13 @@ public class UserEntity {
     @Column(name = "username", length = 255, nullable = false)
     private String username;
 
-    @Column(name = "phone", length = 10, nullable = false)
+    @Column(name = "phone", length = 10, nullable = true)
     private String phone;
 
     @Column(name = "email", length = 100, nullable = false, unique = true)
     private String email;
 
-    @Column(name = "ngaysinh", nullable = false)
+    @Column(name = "ngaysinh", nullable = true)
     @Temporal(TemporalType.DATE)
     private Date ngaySinh;
 

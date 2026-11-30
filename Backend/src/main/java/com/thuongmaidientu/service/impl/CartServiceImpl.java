@@ -11,6 +11,7 @@ import com.thuongmaidientu.mapper.CartMapper;
 import com.thuongmaidientu.repository.CartItemRepository;
 import com.thuongmaidientu.repository.CartRepository;
 import com.thuongmaidientu.repository.KhachHangRepository;
+import com.thuongmaidientu.repository.ProductVariantRepository;
 import com.thuongmaidientu.repository.UserRepository;
 import com.thuongmaidientu.service.CartService;
 
@@ -32,6 +33,7 @@ public class CartServiceImpl implements CartService {
 	private final CartItemRepository cartItemRepository;
 	private final UserRepository userRepository;
 	private final KhachHangRepository khachHangRepository;
+	private final ProductVariantRepository productVariantRepository;
 
 	private CartResponse buildCartResponse(CartEntity cart) {
 		List<CartItemEntity> itemsList = cartItemRepository.findByIdCart(cart);
@@ -110,7 +112,9 @@ public class CartServiceImpl implements CartService {
 		return khachHangRepository.findByEmail(email)
 				.orElseGet(() -> {
 					KhachHangEntity newKh = new KhachHangEntity();
-					newKh.setHoTen(user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getUsername());
+					newKh.setMaKhachHang(user.getId().intValue());
+					newKh.setHoTen(
+							user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getUsername());
 					newKh.setEmail(user.getEmail());
 					newKh.setSoDienThoai(user.getPhone() != null ? user.getPhone() : "");
 					newKh.setGioiTinh(user.getGender());
@@ -307,36 +311,55 @@ public class CartServiceImpl implements CartService {
 	@Override
 	@Transactional
 	public CartResponse addItemToCart(String email, CartItemRequest request) {
+		if (request.getSoluong() == null || request.getSoluong() <= 0) {
+			throw new IllegalArgumentException("Số lượng thêm vào giỏ hàng phải lớn hơn 0");
+		}
+
 		CartEntity cart = getOrCreateCart(email);
 
-		// Kiểm tra phiên bản đó đã có trong giỏ chưa
+		ProductVariantEntity variant = productVariantRepository.findById((long) request.getMaPhienBanSp())
+				.orElseThrow(() -> new EntityNotFoundException("Phiên bản sản phẩm không tồn tại"));
+
+		int stock = variant.getSoLuongTon() != null ? variant.getSoLuongTon() : 0;
+		if (stock <= 0) {
+			throw new IllegalStateException("Phiên bản sản phẩm đã hết hàng");
+		}
+
 		Integer existingCartItemId = cartItemRepository.isExistVersionProduct(
 				cart.getId(), request.getMaPhienBanSp());
 
 		if (existingCartItemId != null) {
-			// Đã có → cộng dồn số lượng
 			CartItemEntity existing = cartItemRepository.findById((long) existingCartItemId)
 					.orElseThrow(() -> new EntityNotFoundException("Cart item không tồn tại"));
-			existing.setSoluong(existing.getSoluong() + request.getSoluong());
+
+			int newTotalQty = existing.getSoluong() + request.getSoluong();
+			if (newTotalQty > stock) {
+				throw new IllegalArgumentException(
+						"Số lượng trong giỏ (" + existing.getSoluong() + ") + thêm ("
+								+ request.getSoluong() + ") vượt quá tồn kho (" + stock + ")");
+			}
+
+			existing.setSoluong(newTotalQty);
 			cartItemRepository.save(existing);
 		} else {
-			// Chưa có → thêm mới
-			ProductVariantEntity pv = new ProductVariantEntity();
-			pv.setMaPhienBanSP(request.getMaPhienBanSp());
+			if (request.getSoluong() > stock) {
+				throw new IllegalArgumentException(
+						"Số lượng yêu cầu (" + request.getSoluong() + ") vượt quá tồn kho (" + stock + ")");
+			}
 
 			CartItemEntity newItem = new CartItemEntity();
 			newItem.setIdCart(cart);
-			newItem.setPhienbansanpham(pv);
+			newItem.setPhienbansanpham(variant);
 			newItem.setSoluong(request.getSoluong());
 			cartItemRepository.save(newItem);
 		}
 
-		cart = cartRepository.findById((long) cart.getId())
-				.orElseThrow(() -> new EntityNotFoundException("Giỏ hàng không tồn tại"));
 		cart.setUpdatedAt(new Date());
 		cartRepository.save(cart);
 
-		return buildCartResponse(cart);
+		CartEntity updatedCart = cartRepository.findById((long) cart.getId())
+				.orElseThrow(() -> new EntityNotFoundException("Giỏ hàng không tồn tại"));
+		return buildCartResponse(updatedCart);
 	}
 
 	@Override
@@ -345,14 +368,22 @@ public class CartServiceImpl implements CartService {
 		CartItemEntity item = cartItemRepository.findById((long) cartItemId)
 				.orElseThrow(() -> new EntityNotFoundException("Cart item không tồn tại: " + cartItemId));
 
-		// Kiểm tra item thuộc giỏ của đúng người dùng
 		CartEntity cart = cartRepository.findByIdAndEmail(item.getIdCart().getId(), email)
 				.orElseThrow(() -> new SecurityException("Không có quyền truy cập giỏ hàng này"));
 
-		if (soluong <= 0) {
-			// Số lượng = 0 → xóa item
+		if (soluong == null || soluong <= 0) {
 			cartItemRepository.delete(item);
 		} else {
+			ProductVariantEntity variant = productVariantRepository
+					.findById((long) item.getPhienbansanpham().getMaPhienBanSP())
+					.orElseThrow(() -> new EntityNotFoundException("Phiên bản sản phẩm không tồn tại"));
+
+			int stock = variant.getSoLuongTon() != null ? variant.getSoLuongTon() : 0;
+			if (soluong > stock) {
+				throw new IllegalArgumentException(
+						"Số lượng cập nhật (" + soluong + ") vượt quá tồn kho (" + stock + ")");
+			}
+
 			item.setSoluong(soluong);
 			cartItemRepository.save(item);
 		}

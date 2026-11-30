@@ -440,6 +440,16 @@ CREATE TABLE IF NOT EXISTS product_item_feature (
 CREATE TABLE IF NOT EXISTS user_pref (
   id_user INTEGER REFERENCES khachhang(makh), aspect VARCHAR(32), weight REAL, PRIMARY KEY (id_user, aspect));
 
+CREATE TABLE IF NOT EXISTS system_configs (
+    id BIGSERIAL PRIMARY KEY,
+    config_key VARCHAR(100) NOT NULL UNIQUE,
+    config_value TEXT,
+    category VARCHAR(50) NOT NULL DEFAULT 'GENERAL', -- SHIPPING, MAIL, GENERAL
+    is_secret BOOLEAN NOT NULL DEFAULT FALSE,
+    description VARCHAR(255),
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 ALTER TABLE comment_and_rate
   ADD COLUMN IF NOT EXISTS is_valid       BOOLEAN DEFAULT TRUE,
   ADD COLUMN IF NOT EXISTS invalid_reason VARCHAR(40),

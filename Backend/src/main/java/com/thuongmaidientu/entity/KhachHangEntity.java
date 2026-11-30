@@ -15,7 +15,7 @@ import java.util.List;
 public class KhachHangEntity {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	// @GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "makh")
 	private Integer maKhachHang;
 
@@ -25,11 +25,11 @@ public class KhachHangEntity {
 	@Column(name = "gioitinh", length = 15, nullable = true)
 	private String gioiTinh;
 
-	@Column(name = "ngaysinh", nullable = false)
+	@Column(name = "ngaysinh", nullable = true)
 	@Temporal(TemporalType.DATE)
 	private Date ngaySinh;
 
-	@Column(name = "sdt", length = 50, nullable = false)
+	@Column(name = "sdt", length = 50, nullable = true)
 	private String soDienThoai;
 
 	@Column(name = "diachi", length = 255, nullable = true)

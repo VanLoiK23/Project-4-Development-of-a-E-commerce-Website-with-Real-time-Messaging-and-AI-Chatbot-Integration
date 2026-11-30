@@ -5,6 +5,7 @@ import org.mapstruct.Mapping;
 
 import com.thuongmaidientu.dto.KhachHangDTO;
 import com.thuongmaidientu.dto.request.KhachHangRequest;
+import com.thuongmaidientu.dto.request.RegisterRequest;
 import com.thuongmaidientu.dto.response.KhachHangResponse;
 import com.thuongmaidientu.entity.KhachHangEntity;
 
@@ -32,4 +33,19 @@ public interface KhachHangMapper {
     @Mapping(target = "clientOrder", ignore = true)
     @Mapping(target = "clientInfoAddress", ignore = true)
     KhachHangEntity toEntity(KhachHangDTO dto);
+
+    @Mapping(target = "hoTen", expression = "java(buildFullName(request))")
+    @Mapping(target = "gioiTinh", source = "gender")
+    @Mapping(target = "soDienThoai", source = "phone")
+    @Mapping(target = "diaChi", ignore = true)
+    KhachHangEntity toEntity(RegisterRequest request);
+
+    default String buildFullName(RegisterRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String first = request.getFirstName() != null ? request.getFirstName().trim() : "";
+        String last = request.getLastName() != null ? request.getLastName().trim() : "";
+        return (first + " " + last).trim();
+    }
 }
