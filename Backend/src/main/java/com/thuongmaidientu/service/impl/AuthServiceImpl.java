@@ -18,13 +18,16 @@ import com.thuongmaidientu.dto.request.RegisterRequest;
 import com.thuongmaidientu.dto.response.AccountResponse;
 import com.thuongmaidientu.dto.response.LoginResponse;
 import com.thuongmaidientu.dto.response.TokenResponse;
+import com.thuongmaidientu.entity.KhachHangEntity;
 import com.thuongmaidientu.entity.RefreshToken;
 import com.thuongmaidientu.entity.UserEntity;
 import com.thuongmaidientu.exception.AccountLockedException;
 import com.thuongmaidientu.exception.EmailAlreadyExistsException;
 import com.thuongmaidientu.exception.InvalidCredentialsException;
 import com.thuongmaidientu.exception.RefreshTokenNotFoundException;
+import com.thuongmaidientu.mapper.KhachHangMapper;
 import com.thuongmaidientu.mapper.UserMapper;
+import com.thuongmaidientu.repository.KhachHangRepository;
 import com.thuongmaidientu.repository.RefreshTokenRepository;
 import com.thuongmaidientu.repository.UserRepository;
 import com.thuongmaidientu.service.AuthService;
@@ -44,12 +47,14 @@ public class AuthServiceImpl implements AuthService {
     private final RedisTemplate<String, Object> redisTemplate;
 
     private final UserRepository userRepository;
+    private final KhachHangRepository customerRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final EmailService emailService;
 
     private final UserMapper mapper;
+    private final KhachHangMapper customerMapper;
 
     @Override
     @Transactional
@@ -121,15 +126,19 @@ public class AuthServiceImpl implements AuthService {
             throw new EmailAlreadyExistsException(request.getEmail());
         }
 
-        String fullName = request.getLastName() + " " + request.getFirstName();
-        String userName = request.getLastName() + request.getFirstName();
+        String fullName = (request.getLastName().trim() + " " + request.getFirstName().trim()).trim();
+        String username = fullName.toLowerCase().replaceAll("\\s+", "");
 
         UserEntity user = mapper.toEntity(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setName(fullName);
-        user.setUsername(userName.toLowerCase());
+        user.setUsername(username);
 
-        UserEntity saved = userRepository.save(user);
+        UserEntity saved = userRepository.saveAndFlush(user);
+
+        KhachHangEntity customer = customerMapper.toEntity(request);
+        customer.setMaKhachHang(saved.getId().intValue());
+        customerRepository.saveAndFlush(customer);
 
         return toAccountResponse(saved);
     }
@@ -190,7 +199,8 @@ public class AuthServiceImpl implements AuthService {
 
     private AccountResponse toAccountResponse(UserEntity user) {
         return AccountResponse.builder().id(user.getId()).fullName(user.getName()).email(user.getEmail())
-                .role(user.getRole()).status(user.getStatus()).username(user.getUsername()).createdAt(user.getTimeCreateAcc()).build();
+                .role(user.getRole()).status(user.getStatus()).username(user.getUsername())
+                .createdAt(user.getTimeCreateAcc()).build();
     }
 
     @Override
