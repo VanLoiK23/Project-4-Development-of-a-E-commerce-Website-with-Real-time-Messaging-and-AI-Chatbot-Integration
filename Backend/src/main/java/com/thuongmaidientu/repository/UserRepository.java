@@ -75,6 +75,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
 	Optional<UserEntity> findByEmail(String email);
 
+	Optional<UserEntity> findByEmailIgnoreCase(String email);
+
 	Optional<UserEntity> findByName(String name);
 
 	boolean existsByEmail(String email);

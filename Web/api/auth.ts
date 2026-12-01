@@ -621,35 +621,30 @@ export async function getAuthProviders(): Promise<AuthProvider[]> {
   ];
 }
 
-export async function loginWithSocial(
-  providerId: string
-): Promise<ApiResponse<User>> {
-  if (providerId === "google") {
-    if (typeof window !== "undefined") {
-      const backendRoot = (
-        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080/api"
-      ).replace(/\/api\/?$/, "");
+export function loginWithSocial(
+  providerId: AuthProvider["id"]
+): void {
+  if (typeof window === "undefined") return;
 
-      window.location.href =
-        `${backendRoot}/oauth2/authorization/google`;
+  const backendRoot = getBaseUrl().replace(/\/api\/?$/, "");
+  window.location.assign(`${backendRoot}/oauth2/authorization/${providerId}`);
+}
+
+export async function exchangeGoogleLoginCode(
+  code: string
+): Promise<ApiResponse<User>> {
+  try {
+    const data = await fetchAuth<LoginResponse>("auth/oauth2/exchange", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+
+    if (data.token?.accessToken) {
+      setAccessToken(data.token.accessToken);
     }
 
-    return {
-      ok: true,
-      data: {
-        id: "oauth_redirect",
-        email: "",
-        fullName: "",
-        role: "customer",
-      },
-    };
+    return { ok: true, data: toUser(data.user) };
+  } catch (error) {
+    return { ok: false, error: toAuthError(error) };
   }
-
-  return {
-    ok: false,
-    error: {
-      code: "UNKNOWN_ERROR",
-      message: "Phương thức đăng nhập không được hỗ trợ.",
-    },
-  };
 }
