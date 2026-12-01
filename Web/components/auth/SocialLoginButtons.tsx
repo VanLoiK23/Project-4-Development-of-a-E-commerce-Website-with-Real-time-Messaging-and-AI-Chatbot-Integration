@@ -5,7 +5,7 @@ import { GoogleIcon } from "@/components/ui/icons/GoogleIcon";
 import { Button } from "@/components/ui/Button";
 import { loginWithSocial } from "@/api/auth";
 import { getSafeRedirectUrl } from "@/lib/safe-redirect";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 interface SocialLoginButtonsProps {
   termsNotice?: boolean;
@@ -18,18 +18,21 @@ interface SocialLoginButtonsProps {
  */
 export function SocialLoginButtons({ termsNotice = false }: SocialLoginButtonsProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
   const searchParams = useSearchParams();
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = () => {
     setIsLoading(true);
     try {
-      const res = await loginWithSocial("google");
-      if (res.ok) {
-        const nextUrl = getSafeRedirectUrl(searchParams.get("next"), "/");
-        router.push(nextUrl);
-      }
-    } finally {
+      const nextUrl = getSafeRedirectUrl(searchParams.get("next"), "/");
+      sessionStorage.setItem("google_login_next", nextUrl);
+    } catch (error) {
+      console.warn("Could not preserve the post-login destination:", error);
+    }
+
+    try {
+      loginWithSocial("google");
+    } catch (error) {
+      console.error("Could not start Google login:", error);
       setIsLoading(false);
     }
   };

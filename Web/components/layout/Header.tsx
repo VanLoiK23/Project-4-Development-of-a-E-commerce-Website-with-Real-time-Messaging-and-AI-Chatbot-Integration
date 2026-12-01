@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Smartphone,
   Search,
@@ -19,6 +19,9 @@ import {
   Headphones,
   HomeIcon,
   Book,
+  KeyRound,
+  LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container } from "@/components/layout/Container";
@@ -67,6 +70,7 @@ const MOBILE_SUPPORT_LINKS: { label: string; href: string; icon: React.Component
  */
 export function Header({ cartItemCount, className }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const authContext = useAuth();
   const auth = authContext?.auth ?? { isAuthenticated: false, user: null };
   const { cartCount } = useCart();
@@ -74,11 +78,14 @@ export function Header({ cartItemCount, className }: HeaderProps) {
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const hamburgerButtonRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
   // Close drawers when navigating to a new route (adjust state during render)
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -86,7 +93,34 @@ export function Header({ cartItemCount, className }: HeaderProps) {
     setPrevPathname(pathname);
     setIsMobileNavOpen(false);
     setIsMobileSearchOpen(false);
+    setIsAccountMenuOpen(false);
   }
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !accountMenuRef.current?.contains(event.target)
+      ) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsAccountMenuOpen(false);
+        accountMenuTriggerRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [isAccountMenuOpen]);
 
   // Handle focus return and body scroll lock when mobile drawer opens/closes
   useEffect(() => {
@@ -140,6 +174,12 @@ export function Header({ cartItemCount, className }: HeaderProps) {
   const handleCloseDrawer = () => {
     setIsMobileNavOpen(false);
     hamburgerButtonRef.current?.focus();
+  };
+
+  const handleLogout = async () => {
+    setIsAccountMenuOpen(false);
+    await authContext.logout();
+    router.push("/login");
   };
 
   const isRouteActive = (href: string) => {
@@ -242,17 +282,83 @@ export function Header({ cartItemCount, className }: HeaderProps) {
                 )}
               </Link>
 
-              {/* Account Link */}
-              <Link
-                href={auth.isAuthenticated ? "/account" : "/login"}
-                className="p-2 rounded-md text-ink-inverse hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors duration-150 min-w-[44px] min-h-[44px] flex items-center gap-1.5"
-                aria-label={auth.isAuthenticated ? `Tài khoản (${auth.user?.fullName || "Người dùng"})` : "Đăng nhập tài khoản"}
-              >
-                <Icon icon={User} size={20} />
-                <span className="hidden lg:inline text-xs font-medium text-white/90 max-w-[90px] truncate">
-                  {auth.isAuthenticated ? auth.user?.fullName || "Tài khoản" : "Tài khoản"}
-                </span>
-              </Link>
+              {/* Account Menu */}
+              {auth.isAuthenticated ? (
+                <div ref={accountMenuRef} className="relative">
+                  <button
+                    ref={accountMenuTriggerRef}
+                    type="button"
+                    onClick={() => setIsAccountMenuOpen((open) => !open)}
+                    className="p-2 rounded-md text-ink-inverse hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors duration-150 min-w-[44px] min-h-[44px] flex items-center gap-1.5 cursor-pointer"
+                    aria-label={`Tài khoản (${auth.user?.fullName || "Khách hàng"})`}
+                    aria-haspopup="menu"
+                    aria-expanded={isAccountMenuOpen}
+                    aria-controls="header-account-menu"
+                  >
+                    <Icon icon={User} size={20} />
+                    <span className="hidden lg:inline text-xs font-medium text-white/90 max-w-[90px] truncate">
+                      {auth.user?.fullName || "Tài khoản"}
+                    </span>
+                    <Icon icon={ChevronDown} size={14} className="hidden lg:block text-white/60" />
+                  </button>
+
+                  {isAccountMenuOpen && (
+                    <div
+                      id="header-account-menu"
+                      role="menu"
+                      aria-label="Menu tài khoản"
+                      className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-line bg-surface p-2 text-ink shadow-lg"
+                    >
+                      <div className="border-b border-line px-3 py-2.5">
+                        <p className="truncate text-sm font-semibold">
+                          {auth.user?.fullName || "Khách hàng"}
+                        </p>
+                        <p className="truncate text-xs text-ink-2">
+                          {auth.user?.email || ""}
+                        </p>
+                      </div>
+                      <Link
+                        href="/account"
+                        role="menuitem"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="mt-1 flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                      >
+                        <Icon icon={User} size={17} className="text-ink-2" />
+                        Quản lý tài khoản
+                      </Link>
+                      <Link
+                        href="/account/change-password"
+                        role="menuitem"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                      >
+                        <Icon icon={KeyRound} size={17} className="text-ink-2" />
+                        Đổi mật khẩu
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleLogout()}
+                        className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-danger"
+                      >
+                        <Icon icon={LogOut} size={17} />
+                        Đăng xuất
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="p-2 rounded-md text-ink-inverse hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors duration-150 min-w-[44px] min-h-[44px] flex items-center gap-1.5"
+                  aria-label="Đăng nhập tài khoản"
+                >
+                  <Icon icon={User} size={20} />
+                  <span className="hidden lg:inline text-xs font-medium text-white/90 max-w-[90px] truncate">
+                    Tài khoản
+                  </span>
+                </Link>
+              )}
             </div>
           </div>
 
@@ -463,6 +569,24 @@ export function Header({ cartItemCount, className }: HeaderProps) {
               >
                 Vào trung tâm tài khoản
               </Link>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/account"
+                  onClick={handleCloseDrawer}
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 text-[11px] font-medium px-2 py-2 rounded-md text-ink-inverse border border-white/10 hover:bg-white/10 transition-colors"
+                >
+                  <Icon icon={User} size={14} />
+                  Quản lý tài khoản
+                </Link>
+                <Link
+                  href="/account/change-password"
+                  onClick={handleCloseDrawer}
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 text-[11px] font-medium px-2 py-2 rounded-md text-ink-inverse border border-white/10 hover:bg-white/10 transition-colors"
+                >
+                  <Icon icon={KeyRound} size={14} />
+                  Đổi mật khẩu
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">

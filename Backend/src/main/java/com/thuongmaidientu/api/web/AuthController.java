@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.thuongmaidientu.dto.request.ForgotPasswordRequest;
+import com.thuongmaidientu.dto.request.GoogleLoginExchangeRequest;
 import com.thuongmaidientu.dto.request.LoginRequest;
 import com.thuongmaidientu.dto.request.RegisterRequest;
 import com.thuongmaidientu.dto.request.ResetPasswordRequest;
@@ -37,6 +38,13 @@ public class AuthController {
 	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
 		return ResponseEntity.ok(authService.login(request, response));
+	}
+
+	@PostMapping("/oauth2/exchange")
+	public ResponseEntity<LoginResponse> exchangeGoogleLoginCode(
+			@Valid @RequestBody GoogleLoginExchangeRequest request,
+			HttpServletResponse response) {
+		return ResponseEntity.ok(authService.exchangeGoogleLoginCode(request.getCode(), response));
 	}
 
 	@PostMapping("/logout")
