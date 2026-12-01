@@ -55,9 +55,19 @@ services:
       REDIS_PORT: 6379
       URL_FE: http://localhost:80/
       # JWT_SECRET: ${JWT_SECRET}
-      # MOMO_PARTNER_CODE: ${MOMO_PARTNER_CODE}
-      # MOMO_ACCESS_KEY: ${MOMO_ACCESS_KEY}
-      # MOMO_SECRET_KEY: ${MOMO_SECRET_KEY}
+
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-NPQQGSND}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-8YI0EV9YDE5RC1981VZQCW05450TB76V}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost:80/payment/result}
+      VNPAY_IPN_URL: ${VNPAY_IPN_URL:-https://renetta-untransported-briana.ngrok-free.dev/api/payments/vnpay/ipn}
+
+      MOMO_PARTNER_CODE: ${MOMO_PARTNER_CODE:-MOMOBKUN20180529}
+      MOMO_ACCESS_KEY: ${MOMO_ACCESS_KEY:-klm05TvNBzhg7h7j}
+      MOMO_SECRET_KEY: ${MOMO_SECRET_KEY:-at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa}
+      MOMO_REDIRECT_URL: ${MOMO_REDIRECT_URL:-http://localhost:80/payment/result}
+      MOMO_IPN_URL: ${MOMO_IPN_URL:-https://renetta-untransported-briana.ngrok-free.dev/api/payments/momo/ipn}
+
+      PAYMENT_PENDING_EXPIRE_JOB_MS: ${PAYMENT_PENDING_EXPIRE_JOB_MS:-60000}
       TZ: Asia/Ho_Chi_Minh
       JAVA_TOOL_OPTIONS: "-Duser.timezone=Asia/Ho_Chi_Minh -XX:MaxRAMPercentage=75"
     ports:

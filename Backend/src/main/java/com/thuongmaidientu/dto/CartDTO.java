@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.thuongmaidientu.statusEnum.CartStatus;
 
 import lombok.Data;
 
@@ -22,7 +23,7 @@ public class CartDTO{
 	@JsonProperty("updated_at")
     private Date updatedAt ;
 
-    private String status;
+    private CartStatus status;
     
     private List<CartItemDTO> cartItems;
   

@@ -51,6 +51,17 @@
    --color-ui-sale-soft: #FFE4E6;
 
    /* ========================================================================
+      5b. CHECKOUT TECH ACCENT & TRANSACTIONAL STATUS (HVL Shop)
+      ======================================================================== */
+   --color-tech-accent: #0284C7;
+   --color-tech-accent-hover: #0EA5E9;
+   --color-tech-accent-soft: #E0F2FE;
+   --color-checkout-success: #059669;
+   --color-checkout-success-soft: #ECFDF5;
+   --color-checkout-error: #DC2626;
+   --color-checkout-error-soft: #FEF2F2;
+
+   /* ========================================================================
      6. FOCUS (Proposed)
      ======================================================================== */
    --color-focus-ring: #1E1E24;

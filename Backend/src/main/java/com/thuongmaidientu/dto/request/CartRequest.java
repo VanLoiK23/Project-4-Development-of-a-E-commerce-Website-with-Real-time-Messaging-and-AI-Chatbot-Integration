@@ -1,5 +1,7 @@
 package com.thuongmaidientu.dto.request;
 
+import com.thuongmaidientu.statusEnum.CartStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,5 +16,5 @@ public class CartRequest {
     private Integer idkh;
     private java.util.Date createdAt;
     private java.util.Date updatedAt;
-    private String status;
+    private CartStatus status;
 }

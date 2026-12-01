@@ -53,15 +53,23 @@ public class SystemConfigServiceImpl implements SystemConfigService {
 
     @Override
     @Transactional(readOnly = true)
-    public BigDecimal getShippingFee(BigDecimal orderSubtotal) {
-        BigDecimal defaultFee = parseBigDecimal(getRawValue(KEY_SHIPPING_FEE, "200000"), new BigDecimal("200000"));
-        BigDecimal freeMin = parseBigDecimal(getRawValue(KEY_FREE_SHIPPING_MIN, "5000000"), new BigDecimal("5000000"));
+    public Integer getShippingFee(Integer orderSubtotal) {
+        Integer defaultFee = parseInt(getRawValue(KEY_SHIPPING_FEE, "200000"), 200000);
+        Integer freeMin = parseInt(getRawValue(KEY_FREE_SHIPPING_MIN, "5000000"), 5000000);
 
-        if (orderSubtotal != null && freeMin.compareTo(BigDecimal.ZERO) > 0
+        if (orderSubtotal != null && freeMin > 0
                 && orderSubtotal.compareTo(freeMin) >= 0) {
-            return BigDecimal.ZERO;
+            return 0;
         }
         return defaultFee;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Integer getMinTotalForFreeShip() {
+        Integer freeMin = parseInt(getRawValue(KEY_FREE_SHIPPING_MIN, "5000000"), 5000000);
+        
+        return freeMin;
     }
 
     @Override

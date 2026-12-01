@@ -1,18 +1,11 @@
 import axios from "axios";
 
-/**
- * Xác định Base URL tự động theo môi trường thực thi:
- * - Server (SSR / Server Components trong Docker / Node.js):
- *   Dùng BACKEND_INTERNAL_URL (mặc định: http://backend:8080) để kết nối qua mạng nội bộ Docker.
- * - Client (Trình duyệt người dùng):
- *   Dùng NEXT_PUBLIC_BACKEND_URL (mặc định: http://localhost:8080/api/) để kết nối từ trình duyệt.
- */
 export function getApiBaseUrl(): string {
   const isServer = typeof window === "undefined";
   const rawUrl = isServer
     ? process.env.BACKEND_INTERNAL_URL ||
-      process.env.NEXT_PUBLIC_BACKEND_URL ||
-      "http://localhost:8080"
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    "http://localhost:8080"
     : process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
 
   let cleaned = rawUrl.trim().replace(/\/+$/, "");
@@ -78,6 +71,8 @@ instance.interceptors.response.use(
     ) {
       originalRequest._retry = true;
       try {
+        console.error("LOG Refresh RUN");
+
         const refreshEndpoint = `${getApiBaseUrl()}auth/refresh`;
         const res = await axios.post(
           refreshEndpoint,
@@ -86,6 +81,8 @@ instance.interceptors.response.use(
         );
 
         const newAccessToken = res.data?.accessToken || res.data?.data?.accessToken;
+
+        console.error("LOG Refresh result" + res.data?.accessToken);
 
         if (typeof window !== "undefined" && newAccessToken) {
           localStorage.setItem("access_token", newAccessToken);

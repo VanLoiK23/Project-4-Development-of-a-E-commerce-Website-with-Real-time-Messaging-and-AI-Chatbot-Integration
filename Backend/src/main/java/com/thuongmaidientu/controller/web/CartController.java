@@ -48,6 +48,7 @@ import com.thuongmaidientu.service.PhieuXuatService;
 import com.thuongmaidientu.service.ProductService;
 import com.thuongmaidientu.service.ThongTinGiaoHangService;
 import com.thuongmaidientu.service.VNPayService;
+import com.thuongmaidientu.statusEnum.CartStatus;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -461,7 +462,7 @@ public class CartController {
 				vnPayDTO.setVnp_CardType(vnp_CardType);
 				vnPayDTO.setCodeCart(phieuXuatDTO.getCodeCart());
 
-				vnPayService.insertVNPay(vnPayDTO);
+				// vnPayService.insertVNPay(vnPayDTO);
 
 				List<CTPhieuXuatDTO> chitietPXList = chiTietPXService.getListCTPX(orderIdUpdate.intValue());
 				List<OrderItem> orderItemList = new ArrayList<OrderItem>();
@@ -478,7 +479,7 @@ public class CartController {
 						orderItemList.add(orderItem);
 					}
 
-					emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItemList, amount);
+					// emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItemList, amount);
 				}
 
 				return new ModelAndView("web/checkout/camon");
@@ -588,7 +589,7 @@ public class CartController {
 				momoDTO.setPayType(payType);
 				momoDTO.setCodeCart(phieuXuatDTO.getCodeCart());
 
-				momoService.insertMomo(momoDTO);
+				// momoService.insertMomo(momoDTO);
 
 				List<CTPhieuXuatDTO> chitietPXList = chiTietPXService.getListCTPX(orderIdUpdate);
 				List<OrderItem> orderItemList = new ArrayList<OrderItem>();
@@ -605,7 +606,7 @@ public class CartController {
 						orderItemList.add(orderItem);
 					}
 
-					emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItemList, amount);
+					// emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItemList, amount);
 				}
 			}
 
@@ -751,7 +752,7 @@ public class CartController {
 			if (!checkIsWithoutCart) {
 				CartDTO cartDTO = cartService.getCartById(cartItemDTO.getListResult().get(0).getCart_id());
 
-				cartDTO.setStatus("completed");
+				cartDTO.setStatus(CartStatus.COMPLETED);
 
 				cartService.updateCart(cartDTO);
 			}
@@ -820,7 +821,7 @@ public class CartController {
 
 			// after completed send email to notify client
 			if (payment == null || !payment.equals("pending")) {
-				emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItems, totalInt);
+				// emailService.sendOrderEmail("huynhvanloi956@gmail.com", orderItems, totalInt);
 			}
 
 			return savePhieuXuatDTO.getId().intValue();

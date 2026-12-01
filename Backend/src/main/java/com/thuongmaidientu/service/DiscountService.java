@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 import com.thuongmaidientu.dto.DiscountDTO;
+import com.thuongmaidientu.dto.response.DiscountResponse;
 
 public interface DiscountService {
 	List<DiscountDTO> findAll(Pageable pageable);
@@ -31,4 +32,5 @@ public interface DiscountService {
 	
 	void decrese(int id);
 
+	List<DiscountResponse> fetchDiscounts();
 }

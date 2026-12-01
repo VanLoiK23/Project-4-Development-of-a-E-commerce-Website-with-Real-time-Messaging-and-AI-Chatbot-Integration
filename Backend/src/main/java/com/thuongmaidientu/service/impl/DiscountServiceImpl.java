@@ -15,27 +15,29 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.DiscountDTO;
+import com.thuongmaidientu.dto.response.DiscountResponse;
 import com.thuongmaidientu.entity.DiscountEntity;
 import com.thuongmaidientu.repository.DiscountRepository;
 import com.thuongmaidientu.service.DiscountService;
 
-@Service
-public class DiscountServiceImpl implements DiscountService {
-	@Autowired
-	private DiscountMapper discountMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private DiscountRepository DiscountRepository;
+@Service
+@RequiredArgsConstructor
+public class DiscountServiceImpl implements DiscountService {
+	private final DiscountMapper discountMapper;
+
+	private final DiscountRepository discountRepository;
 
 	@Override
 	public List<DiscountDTO> findAll(Pageable pageable) {
-		List<DiscountEntity> entities = DiscountRepository.findByTrash("active", pageable).getContent();
+		List<DiscountEntity> entities = discountRepository.findByTrash("active", pageable).getContent();
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
 
 	@Override
 	public List<DiscountDTO> selectAll() {
-		List<DiscountEntity> entities = DiscountRepository.findByTrash("active");
+		List<DiscountEntity> entities = discountRepository.findByTrash("active");
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
 
@@ -60,58 +62,69 @@ public class DiscountServiceImpl implements DiscountService {
 
 	@Override
 	public void updateStatus(int id, int status) {
-		DiscountRepository.updateStatusById(id, status);
+		discountRepository.updateStatusById(id, status);
 	}
 
 	@Override
 	public void updateTrash(int id, String trash) {
-		DiscountRepository.updateTrashById(id, trash);
+		discountRepository.updateTrashById(id, trash);
 	}
 
 	@Override
 	public void delete(int id) {
-		DiscountRepository.deleteById((id));
+		discountRepository.deleteById((id));
 	}
 
 	@Override
 	public DiscountDTO findById(int masp) {
-		Optional<DiscountEntity> entity = DiscountRepository.findById(masp);
+		Optional<DiscountEntity> entity = discountRepository.findById(masp);
 		return entity.map(this::convertToDTO).orElse(null);
 	}
 
 	@Override
 	public int getTotalItem() {
-		int numTotal = (int) DiscountRepository.count();
-		int numTrash = (int) DiscountRepository.countByTrash("disable");
+		int numTotal = (int) discountRepository.count();
+		int numTrash = (int) discountRepository.countByTrash("disable");
 
 		return (int) (numTotal - numTrash);
 	}
 
 	@Override
 	public int getTotalItemTrash() {
-		return (int) DiscountRepository.countByTrash("disable");
+		return (int) discountRepository.countByTrash("disable");
 	}
 
 	@Override
 	public DiscountDTO save(DiscountDTO ncc) {
 		DiscountEntity entity = convertToEntity(ncc);
-		DiscountEntity savedEntity = DiscountRepository.save(entity);
+		DiscountEntity savedEntity = discountRepository.save(entity);
 		return convertToDTO(savedEntity);
 	}
 
 	@Override
 	public boolean checkNewCode(String value) {
-		return DiscountRepository.existsByCodeAllIgnoreCase(value);
+		return discountRepository.existsByCodeAllIgnoreCase(value);
 	}
 
 	@Override
 	public List<DiscountDTO> findTrash() {
-		List<DiscountEntity> entities = DiscountRepository.findByTrash("disable");
+		List<DiscountEntity> entities = discountRepository.findByTrash("disable");
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
 
 	@Override
 	public void decrese(int id) {
-		DiscountRepository.decrese(id);
+		discountRepository.decrese(id);
+	}
+
+	@Override
+	public List<DiscountResponse> fetchDiscounts() {
+		List<DiscountEntity> discountEntities = discountRepository.findAll();
+		return discountEntities.stream()
+				.filter(discount -> discount.getTrash().equalsIgnoreCase("active")
+						&& discount.getExpirationDate() != null && discount.getExpirationDate().after(new Date()))
+				.map(discountMapper::toResponse)
+				.collect(Collectors.toList());
+
 	}
 }

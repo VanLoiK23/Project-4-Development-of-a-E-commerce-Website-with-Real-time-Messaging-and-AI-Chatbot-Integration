@@ -55,6 +55,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/slide/**").permitAll()
 
+						.requestMatchers(HttpMethod.GET, "/api/payments/vnpay/ipn").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/payments/momo/ipn").permitAll()
+
 						.requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
 						.requestMatchers("/api/auth/**").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")

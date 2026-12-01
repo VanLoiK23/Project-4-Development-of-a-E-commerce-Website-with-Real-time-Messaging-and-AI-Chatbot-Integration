@@ -3,6 +3,7 @@ package com.thuongmaidientu.service;
 import java.util.List;
 
 import com.thuongmaidientu.dto.ThongTinGiaoHangDTO;
+import com.thuongmaidientu.dto.response.ThongTinGiaoHangResponse;
 
 public interface ThongTinGiaoHangService {
 
@@ -13,5 +14,6 @@ public interface ThongTinGiaoHangService {
 	boolean deleteAddress(Integer id);
 	
 	ThongTinGiaoHangDTO findById(Integer id);
-	
+
+	ThongTinGiaoHangResponse findInfoByEmail(String email);
 }

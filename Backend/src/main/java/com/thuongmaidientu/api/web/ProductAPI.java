@@ -34,6 +34,7 @@ import com.thuongmaidientu.dto.response.ProductResponse;
 import com.thuongmaidientu.service.CartService;
 import com.thuongmaidientu.service.CommentProductService;
 import com.thuongmaidientu.service.ProductVariantService;
+import com.thuongmaidientu.statusEnum.CartStatus;
 import com.thuongmaidientu.service.ProductService;
 
 import jakarta.servlet.http.HttpSession;
@@ -145,7 +146,7 @@ public class ProductAPI {
 					cartDTO.setIdkh(userDTO.getId().intValue());
 
 					cartDTO.setUpdatedAt(today);
-					cartDTO.setStatus("active");
+					cartDTO.setStatus(CartStatus.ACTIVE);
 
 					cartDTO = cartService.updateCart(cartDTO);
 
