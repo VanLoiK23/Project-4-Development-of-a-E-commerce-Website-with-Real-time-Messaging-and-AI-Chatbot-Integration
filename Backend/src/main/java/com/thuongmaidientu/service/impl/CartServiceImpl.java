@@ -14,6 +14,8 @@ import com.thuongmaidientu.repository.KhachHangRepository;
 import com.thuongmaidientu.repository.ProductVariantRepository;
 import com.thuongmaidientu.repository.UserRepository;
 import com.thuongmaidientu.service.CartService;
+import com.thuongmaidientu.service.SystemConfigService;
+import com.thuongmaidientu.statusEnum.CartStatus;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,8 @@ public class CartServiceImpl implements CartService {
 	private final KhachHangRepository khachHangRepository;
 	private final ProductVariantRepository productVariantRepository;
 
+	private final SystemConfigService systemConfigService;
+
 	private CartResponse buildCartResponse(CartEntity cart) {
 		List<CartItemEntity> itemsList = cartItemRepository.findByIdCart(cart);
 		List<CartItemResponse> items = itemsList.stream()
@@ -49,6 +53,8 @@ public class CartServiceImpl implements CartService {
 				.mapToInt(i -> i.getSubtotal() != null ? i.getSubtotal() : 0)
 				.sum();
 
+		int feeShip = systemConfigService.getShippingFee(totalPrice);
+
 		return CartResponse.builder()
 				.id(cart.getId())
 				.idkh(cart.getKhachHang() != null ? cart.getKhachHang().getMaKhachHang() : null)
@@ -58,6 +64,7 @@ public class CartServiceImpl implements CartService {
 				.cartItems(items)
 				.totalItems(totalItems)
 				.totalPrice(totalPrice)
+				.feeShip(feeShip)
 				.build();
 	}
 
@@ -130,7 +137,7 @@ public class CartServiceImpl implements CartService {
 					KhachHangEntity kh = resolveCustomer(email);
 					CartEntity newCart = new CartEntity();
 					newCart.setKhachHang(kh);
-					newCart.setStatus("active");
+					newCart.setStatus(CartStatus.ACTIVE);
 					newCart.setCreatedAt(new Date());
 					newCart.setUpdatedAt(new Date());
 					newCart.setCart(new ArrayList<>());
@@ -140,7 +147,7 @@ public class CartServiceImpl implements CartService {
 
 	@Override
 	public List<CartDTO> getAllCarts() {
-		List<CartEntity> entities = cartRepository.findByStatus("active");
+		List<CartEntity> entities = cartRepository.findByStatus(CartStatus.ACTIVE);
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
 

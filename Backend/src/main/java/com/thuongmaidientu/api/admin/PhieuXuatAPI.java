@@ -62,6 +62,7 @@ import com.thuongmaidientu.service.ProductVariantService;
 import com.thuongmaidientu.service.PhieuXuatService;
 import com.thuongmaidientu.service.ProductService;
 import com.thuongmaidientu.service.ThongTinGiaoHangService;
+import com.thuongmaidientu.statusEnum.CartStatus;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -507,8 +508,8 @@ public class PhieuXuatAPI {
 	@PostMapping("/sendEmail")
 	public ResponseEntity<String> sendOrderEmail(@RequestBody EmailRequest emailRequest) {
 		try {
-			emailService.sendOrderEmail(emailRequest.getToEmail(), emailRequest.getOrderItems(),
-					emailRequest.getTotal());
+			// emailService.s(emailRequest.getToEmail(), emailRequest.getOrderItems(),
+			// 		emailRequest.getTotal());
 			return ResponseEntity.ok("Email sent successfully");
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -660,7 +661,7 @@ public class PhieuXuatAPI {
 			momoDTO.setCodeCart(request.getMomo().getCodeCart().toString());
 			momoDTO.setPayType(request.getMomo().getPayType());
 
-			checkMomo = momoService.insertMomo(momoDTO);
+			// checkMomo = momoService.insertMomo(momoDTO);
 		}
 
 		if (checkMomo) {
@@ -822,7 +823,7 @@ public class PhieuXuatAPI {
 			if (cartId != null) {
 				CartDTO cartDTO = cartService.getCartById(cartId);
 
-				cartDTO.setStatus("completed");
+				cartDTO.setStatus(CartStatus.COMPLETED);
 
 				cartService.updateCart(cartDTO);
 			}

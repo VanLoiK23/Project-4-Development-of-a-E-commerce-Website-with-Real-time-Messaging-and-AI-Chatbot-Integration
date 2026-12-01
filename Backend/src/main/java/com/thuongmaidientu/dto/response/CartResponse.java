@@ -2,6 +2,8 @@ package com.thuongmaidientu.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.thuongmaidientu.statusEnum.CartStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,7 +29,7 @@ public class CartResponse {
     @JsonProperty("updated_at")
     private Date updatedAt;
 
-    private String status;
+    private CartStatus status;
 
     @JsonProperty("items")
     private List<CartItemResponse> cartItems;
@@ -37,4 +39,6 @@ public class CartResponse {
 
     @JsonProperty("totalPrice")
     private Integer totalPrice;
+
+    private Integer feeShip;
 }

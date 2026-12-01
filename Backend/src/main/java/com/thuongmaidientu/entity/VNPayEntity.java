@@ -21,7 +21,7 @@ public class VNPayEntity {
     private String vnp_TmnCode;
 
     @Column(name = "vnp_txnref", nullable = false)
-    private Long vnp_TxnRef;
+    private String vnp_TxnRef;
 
     @Column(name = "vnp_amount", nullable = false, length = 50)
     private String amount;

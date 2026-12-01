@@ -1,8 +1,6 @@
 package com.thuongmaidientu.service;
 
-import java.util.List;
-
-import com.thuongmaidientu.dto.OrderItem;
+import com.thuongmaidientu.entity.PhieuXuatEntity;
 
 public interface EmailService {
 
@@ -10,5 +8,5 @@ public interface EmailService {
 
 	boolean sendResetEmail(String toEmail, String token);
 
-	void sendOrderEmail(String toEmail, List<OrderItem> orderItems, Integer total);
+	void sendOrderConfirmationEmail(String toEmail, PhieuXuatEntity phieuXuatEntity);
 }

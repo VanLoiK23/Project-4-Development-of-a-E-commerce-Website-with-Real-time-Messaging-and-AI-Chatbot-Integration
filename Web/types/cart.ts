@@ -22,6 +22,7 @@ export interface CartResponse {
   items: CartItemResponse[];
   totalItems: number;
   totalPrice: number;
+  feeShip: number;
 }
 
 export interface CartItemRequest {

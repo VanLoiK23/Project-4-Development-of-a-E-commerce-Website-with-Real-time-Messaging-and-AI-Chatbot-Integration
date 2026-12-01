@@ -11,6 +11,7 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class ProductVariantEntity {
 
     @Id
@@ -41,23 +42,28 @@ public class ProductVariantEntity {
     private Integer giaXuat;
 
     @Column(name = "soluongton", columnDefinition = "INTEGER DEFAULT 0")
-    private Integer soLuongTon=0;
+    @Builder.Default
+    private Integer soLuongTon = 0;
 
     @Column(name = "sale")
     private Double sale;
 
     @Column(name = "price_sale", nullable = false)
     private Integer priceSale;
-    
+
     @OneToMany(mappedBy = "phienbansanpham")
+    @Builder.Default
     private List<CartItemEntity> phienbansanphamCartitem = new ArrayList<>();
-    
+
     @OneToMany(mappedBy = "phienBanSanPhamNhap")
+    @Builder.Default
     private List<CTPhieuNhap> phienbansanphamChiTietPhieuNhap = new ArrayList<>();
-    
+
     @OneToMany(mappedBy = "phienBanSanPhamXuat")
+    @Builder.Default
     private List<CTPhieuXuat> phienbansanphamChiTietPhieuXuat = new ArrayList<>();
-    
+
     @OneToMany(mappedBy = "productVersion")
+    @Builder.Default
     private List<CTSanPhamEntity> phienbanspListImei = new ArrayList<>();
 }

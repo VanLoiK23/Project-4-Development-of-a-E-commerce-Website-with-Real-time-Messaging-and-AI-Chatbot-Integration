@@ -1,5 +1,7 @@
 package com.thuongmaidientu.dto.response;
 
+import com.thuongmaidientu.statusEnum.PaymentStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,4 +25,5 @@ public class PhieuXuatResponse {
     private Integer feeTransport;
     private String feeback;
     private java.util.Date updatedAt;
+    private PaymentStatus statusPayment;
 }

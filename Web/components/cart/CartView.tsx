@@ -26,11 +26,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatCartItemVariant } from "@/types/cart";
 
-interface CartViewProps {
-  shippingFee?: number;
-}
-
-export function CartView({ shippingFee = 0 }: CartViewProps) {
+export function CartView() {
   const router = useRouter();
   const { auth, isAppLoading: isAuthLoading } = useAuth();
   const {
@@ -43,6 +39,8 @@ export function CartView({ shippingFee = 0 }: CartViewProps) {
     clearCart,
     refreshCart,
   } = useCart();
+  const shippingFee = cart?.feeShip ?? 0;
+
 
   const [activeItemId, setActiveItemId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

@@ -8,12 +8,13 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class CTPhieuXuat {
 
 	@EmbeddedId
 	private CTPhieuXuatKey id;
 
-	@ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.MERGE )
+	@ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.MERGE)
 	@JoinColumn(name = "maphieuxuat", insertable = false, updatable = false)
 	private PhieuXuatEntity phieuXuat;
 
@@ -22,12 +23,14 @@ public class CTPhieuXuat {
 	private ProductVariantEntity phienBanSanPhamXuat;
 
 	@Column(name = "code_cart", length = 50, nullable = true)
-	private String codeCart="";
+	@Builder.Default
+	private String codeCart = "";
 
 	@Column(name = "soluong", nullable = false)
+	@Builder.Default
 	private Integer soLuong = 0;
 
 	@Column(name = "dongia", nullable = false)
+	@Builder.Default
 	private Integer donGia = 0;
 }
-

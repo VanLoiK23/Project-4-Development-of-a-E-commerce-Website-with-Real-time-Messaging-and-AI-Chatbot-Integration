@@ -46,6 +46,15 @@
   --color-sale: var(--color-ui-sale);
   --color-sale-soft: var(--color-ui-sale-soft);
 
+  /* checkout tech accents & status */
+  --color-tech: var(--color-tech-accent);
+  --color-tech-hover: var(--color-tech-accent-hover);
+  --color-tech-soft: var(--color-tech-accent-soft);
+  --color-checkout-success: var(--color-checkout-success);
+  --color-checkout-success-soft: var(--color-checkout-success-soft);
+  --color-checkout-error: var(--color-checkout-error);
+  --color-checkout-error-soft: var(--color-checkout-error-soft);
+
   /* radius */
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);

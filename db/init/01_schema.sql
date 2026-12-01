@@ -225,7 +225,7 @@ CREATE TABLE cart (
     updated_at  TIMESTAMP NOT NULL DEFAULT now(),
     status      VARCHAR(20) DEFAULT 'active',
     CONSTRAINT fk_cart_khachhang FOREIGN KEY (idkh) REFERENCES khachhang (makh),
-    CONSTRAINT chk_cart_status CHECK (status IN ('active', 'completed', 'abandoned'))
+    CONSTRAINT chk_cart_status CHECK (status IN ('ACTIVE', 'COMPLETED', 'ABANDONED'));
 );
 CREATE TRIGGER trg_cart_updated_at BEFORE UPDATE ON cart
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -273,6 +273,7 @@ CREATE TABLE phieuxuat (
     code_cart      VARCHAR(50),
     status         INTEGER     NOT NULL DEFAULT 0,
     payment        TEXT,
+    status_payment        TEXT,
     cart_shipping  INTEGER     NOT NULL,
     discount_code  INTEGER,
     save           VARCHAR(10) NOT NULL DEFAULT 'active',

@@ -4,7 +4,6 @@ import com.thuongmaidientu.dto.request.UpdateSystemConfigRequest;
 import com.thuongmaidientu.dto.response.SystemConfigResponse;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 public interface SystemConfigService {
@@ -13,7 +12,9 @@ public interface SystemConfigService {
 
     String getRawValue(String configKey, String defaultValue);
 
-    BigDecimal getShippingFee(BigDecimal orderSubtotal);
+    Integer getShippingFee(Integer orderSubtotal);
+
+    Integer getMinTotalForFreeShip();
 
     JavaMailSenderImpl buildMailSender();
 

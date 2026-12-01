@@ -2,6 +2,7 @@ package com.thuongmaidientu.repository;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.thuongmaidientu.entity.KhachHangEntity;
 import com.thuongmaidientu.entity.PhieuXuatEntity;
+import com.thuongmaidientu.statusEnum.PaymentStatus;
 
 import jakarta.transaction.Transactional;
 
@@ -53,7 +55,8 @@ public interface PhieuXuatRepository extends JpaRepository<PhieuXuatEntity, Long
 			    AND (:st IS NULL OR p.status = :st)
 			    AND (p.payment = 'momo' OR p.payment = 'vn-pay') AND save='active'
 			""")
-	List<PhieuXuatEntity> findOrdersSuccessByOptionalFilters(@Param("fromDate") Date fromDate, @Param("st") Integer st, Pageable pageable);
+	List<PhieuXuatEntity> findOrdersSuccessByOptionalFilters(@Param("fromDate") Date fromDate, @Param("st") Integer st,
+			Pageable pageable);
 
 	@Query(value = """
 			    SELECT p.* FROM phieuxuat p
@@ -104,25 +107,33 @@ public interface PhieuXuatRepository extends JpaRepository<PhieuXuatEntity, Long
 
 	// Number order statistical
 	@Query(value = "SELECT CASE WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 1 THEN 'Chủ nhật' "
-			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 2 THEN 'Thứ 2'   " + "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 3 THEN 'Thứ 3'"
-			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 4 THEN 'Thứ 4'" + "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 5 THEN 'Thứ 5'"
-			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 6 THEN 'Thứ 6'" + "        WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 7 THEN 'Thứ 7'"
+			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 2 THEN 'Thứ 2'   "
+			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 3 THEN 'Thứ 3'"
+			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 4 THEN 'Thứ 4'"
+			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 5 THEN 'Thứ 5'"
+			+ "       WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 6 THEN 'Thứ 6'"
+			+ "        WHEN CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER) = 7 THEN 'Thứ 7'"
 			+ "   END AS day_of_week, " + "   COUNT(maphieuxuat) AS count " + "    FROM phieuxuat "
 			+ "    WHERE to_char(thoigian, 'IYYY-IW') = to_char(CURRENT_DATE, 'IYYY-IW') AND (:optinalStatus IS NULL OR status = :optinalStatus)"
 			+ "   GROUP BY CAST(EXTRACT(DOW FROM thoigian) + 1 AS INTEGER)", nativeQuery = true)
 	List<Object[]> getOrderStatisticalFollowWeek(@Param("optinalStatus") Integer optinalStatus);
 
-	@Query(value = " SELECT " + "    CASE " + "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 1 THEN 'Tuần 1'"
+	@Query(value = " SELECT " + "    CASE "
+			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 1 THEN 'Tuần 1'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 2 THEN 'Tuần 2'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 3 THEN 'Tuần 3'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 4 THEN 'Tuần 4'"
-			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'" + "    END AS week_of_month, "
-			+ "    COUNT(maphieuxuat) AS count " + "FROM phieuxuat " + "  WHERE EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
+			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'"
+			+ "    END AS week_of_month, "
+			+ "    COUNT(maphieuxuat) AS count " + "FROM phieuxuat "
+			+ "  WHERE EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
 			+ "  AND EXTRACT(MONTH FROM thoigian) = EXTRACT(MONTH FROM CURRENT_DATE) AND (:optinalStatus IS NULL OR status = :optinalStatus)"
-			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) " + "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
+			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) "
+			+ "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
 	List<Object[]> getOrderStatisticalFollowMonth(@Param("optinalStatus") Integer optinalStatus);
 
-	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, COUNT(maphieuxuat) AS count " + "FROM phieuxuat "
+	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, COUNT(maphieuxuat) AS count "
+			+ "FROM phieuxuat "
 			+ "WHERE EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE)  AND (:optinalStatus IS NULL OR status = :optinalStatus)"
 			+ "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getOrderStatisticalFollowQuarter(@Param("optinalStatus") Integer optinalStatus);
@@ -173,13 +184,17 @@ public interface PhieuXuatRepository extends JpaRepository<PhieuXuatEntity, Long
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 2 THEN 'Tuần 2'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 3 THEN 'Tuần 3'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 4 THEN 'Tuần 4'"
-			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'" + "    END AS week_of_month, "
+			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'"
+			+ "    END AS week_of_month, "
 			+ "    SUM(tongtien) AS total " + "FROM phieuxuat " + "WHERE status NOT IN (-3, -1) "
-			+ "  AND EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) " + "  AND EXTRACT(MONTH FROM thoigian) = EXTRACT(MONTH FROM CURRENT_DATE) "
-			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) " + "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
+			+ "  AND EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
+			+ "  AND EXTRACT(MONTH FROM thoigian) = EXTRACT(MONTH FROM CURRENT_DATE) "
+			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) "
+			+ "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
 	List<Object[]> getRevenueStatisticalFollowMonth();
 
-	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total " + "FROM phieuxuat "
+	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total "
+			+ "FROM phieuxuat "
 			+ "WHERE status NOT IN (-3, -1) AND EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
 			+ "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getRevenueStatisticalFollowQuarter();
@@ -257,8 +272,22 @@ public interface PhieuXuatRepository extends JpaRepository<PhieuXuatEntity, Long
 	@Query(value = "SELECT CAST(EXTRACT(MONTH FROM p.thoigian) AS INTEGER), SUM(p.tongtien) FROM phieuxuat p WHERE p.status != -3 AND p.status != -1 AND EXTRACT(YEAR FROM p.thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) GROUP BY CAST(EXTRACT(MONTH FROM p.thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getTongPhieuXuatTheoThang();
 
-	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total " + "FROM phieuxuat "
+	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total "
+			+ "FROM phieuxuat "
 			+ "WHERE status != -3 AND status != -1 AND EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
 			+ "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getPhieuXuatTheoQuy();
+
+	Optional<PhieuXuatEntity> findByCodeCart(String codeCart);
+
+	@Query("""
+			SELECT p FROM PhieuXuatEntity p
+			WHERE p.statusPayment = :status
+			  AND p.expiresAt IS NOT NULL
+			  AND p.expiresAt < :now
+			  AND p.save = 'active'
+			""")
+	List<PhieuXuatEntity> findExpiredPendingOrders(
+			@Param("status") PaymentStatus status,
+			@Param("now") Date now);
 }

@@ -7,9 +7,12 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import com.thuongmaidientu.statusEnum.CartStatus;
+
 @Entity
 @Table(name = "cart")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class CartEntity {
@@ -32,7 +35,8 @@ public class CartEntity {
     private Date updatedAt = new Date();
 
     @Column(length = 20)
-    private String status = "active";
+    @Enumerated(EnumType.STRING)
+    private CartStatus status = CartStatus.ACTIVE;
 
     @OneToMany(mappedBy = "idCart")
     private List<CartItemEntity> cart = new ArrayList<>();
