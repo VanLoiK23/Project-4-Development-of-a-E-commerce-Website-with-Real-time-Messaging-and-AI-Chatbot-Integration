@@ -11,6 +11,10 @@ public interface AuthService {
 
     LoginResponse login(LoginRequest request, HttpServletResponse response);
 
+    String createGoogleLoginCode(String email, String name);
+
+    LoginResponse exchangeGoogleLoginCode(String code, HttpServletResponse response);
+
     void logout(String refreshToken, HttpServletResponse response);
 
     String refreshToken(String rawToken);

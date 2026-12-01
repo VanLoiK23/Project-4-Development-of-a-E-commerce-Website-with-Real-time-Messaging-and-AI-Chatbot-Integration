@@ -1,8 +1,10 @@
 package com.thuongmaidientu.service.impl;
 
 import java.security.SecureRandom;
+import java.sql.Date;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -66,13 +68,113 @@ public class AuthServiceImpl implements AuthService {
             throw new AccountLockedException();
         }
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user.getPassword() == null
+                || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new InvalidCredentialsException("Email/username hoặc mật khẩu không chính xác");
         }
 
         TokenResponse token = issueTokenPair(user, response);
 
         return LoginResponse.builder().token(token).user(toAccountResponse(user)).build();
+    }
+
+    @Override
+    @Transactional
+    public String createGoogleLoginCode(String email, String name) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Google account does not contain an email");
+        }
+
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        if (normalizedEmail.length() > 100) {
+            throw new IllegalArgumentException("Google account email is too long");
+        }
+
+        UserEntity user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .orElseGet(() -> createGoogleUser(normalizedEmail, name));
+
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            throw new AccountLockedException();
+        }
+
+        String code = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(
+                "OAUTH2_GOOGLE_LOGIN:" + code,
+                user.getId().toString(),
+                Duration.ofMinutes(2));
+        return code;
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse exchangeGoogleLoginCode(String code, HttpServletResponse response) {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("Google login code is required");
+        }
+
+        Object storedUserId = redisTemplate.opsForValue()
+                .getAndDelete("OAUTH2_GOOGLE_LOGIN:" + code);
+        if (storedUserId == null) {
+            throw new IllegalArgumentException("Google login code is invalid or expired");
+        }
+
+        UserEntity user = userRepository.findById(Long.valueOf(storedUserId.toString()))
+                .orElseThrow(() -> new IllegalArgumentException("Google account no longer exists"));
+        if (user.getStatus() == AccountStatus.LOCKED) {
+            throw new AccountLockedException();
+        }
+
+        TokenResponse token = issueTokenPair(user, response);
+        return LoginResponse.builder().token(token).user(toAccountResponse(user)).build();
+    }
+
+    private UserEntity createGoogleUser(String email, String name) {
+        String placeholderPhone = "0000000000";
+        String unknownGender = "Khác";
+        Date placeholderBirthDate = Date.valueOf("1970-01-01");
+
+        String fullName = name == null || name.isBlank()
+                ? email.substring(0, email.indexOf('@'))
+                : name.trim();
+        if (fullName.length() > 100) {
+            fullName = fullName.substring(0, 100);
+        }
+
+        String usernameBase = email.substring(0, email.indexOf('@'))
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9._-]", "");
+        if (usernameBase.isBlank()) {
+            usernameBase = "google-user";
+        }
+        String username = usernameBase;
+        int suffix = 1;
+        while (!userRepository.findByUsername(username).isEmpty()) {
+            username = usernameBase + suffix++;
+        }
+
+        UserEntity user = UserEntity.builder()
+                .name(fullName)
+                .username(username)
+                .email(email)
+                .phone(placeholderPhone)
+                .ngaySinh(placeholderBirthDate)
+                .gender(unknownGender)
+                .password(null)
+                .role(AccountRole.CUSTOMER)
+                .status(AccountStatus.ACTIVE)
+                .build();
+        UserEntity savedUser = userRepository.saveAndFlush(user);
+
+        KhachHangEntity customer = new KhachHangEntity();
+        customer.setMaKhachHang(savedUser.getId().intValue());
+        customer.setHoTen(fullName);
+        customer.setEmail(email);
+        customer.setSoDienThoai(placeholderPhone);
+        customer.setNgaySinh(placeholderBirthDate);
+        customer.setGioiTinh(unknownGender);
+        customerRepository.saveAndFlush(customer);
+
+        return savedUser;
     }
 
     @Override
