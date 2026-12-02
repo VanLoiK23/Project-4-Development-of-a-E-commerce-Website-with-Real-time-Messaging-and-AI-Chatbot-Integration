@@ -12,6 +12,7 @@ import com.thuongmaidientu.service.PaymentService;
 import com.thuongmaidientu.service.ThongTinGiaoHangService;
 import com.thuongmaidientu.service.VNPayService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -37,7 +38,7 @@ public class PaymentController {
 
     @PostMapping("/checkout")
     public ResponseEntity<CheckoutResponse> checkout(
-            @RequestBody CheckoutRequest request,
+            @RequestBody @Valid CheckoutRequest request,
             Authentication authentication) {
         String email = authentication.getName();
         CheckoutResponse response = paymentService.processCheckout(request, email);

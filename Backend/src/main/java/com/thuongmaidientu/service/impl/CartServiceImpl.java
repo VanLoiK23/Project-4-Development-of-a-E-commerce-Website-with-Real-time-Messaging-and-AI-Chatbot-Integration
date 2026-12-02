@@ -309,7 +309,7 @@ public class CartServiceImpl implements CartService {
 	}
 
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public CartResponse getOrCreateCartByEmail(String email) {
 		CartEntity cart = getOrCreateCart(email);
 		return buildCartResponse(cart);

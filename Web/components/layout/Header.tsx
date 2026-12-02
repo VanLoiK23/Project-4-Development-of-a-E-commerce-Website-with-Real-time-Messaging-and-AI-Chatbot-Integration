@@ -22,6 +22,7 @@ import {
   KeyRound,
   LogOut,
   ChevronDown,
+  Package,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container } from "@/components/layout/Container";
@@ -335,6 +336,15 @@ export function Header({ cartItemCount, className }: HeaderProps) {
                         <Icon icon={KeyRound} size={17} className="text-ink-2" />
                         Đổi mật khẩu
                       </Link>
+                      <Link
+                        href="/account/orders"
+                        role="menuitem"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                      >
+                        <Icon icon={Package} size={17} className="text-ink-2" />
+                        Quản lý đơn hàng
+                      </Link>
                       <button
                         type="button"
                         role="menuitem"
@@ -587,6 +597,14 @@ export function Header({ cartItemCount, className }: HeaderProps) {
                   Đổi mật khẩu
                 </Link>
               </div>
+              <Link
+                href="/account/orders"
+                onClick={handleCloseDrawer}
+                className="w-full min-h-[44px] flex items-center justify-center gap-1.5 text-xs font-medium px-3 py-2 rounded-md text-ink-inverse border border-white/10 hover:bg-white/10 transition-colors"
+              >
+                <Icon icon={Package} size={14} />
+                Quản lý đơn hàng
+              </Link>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">

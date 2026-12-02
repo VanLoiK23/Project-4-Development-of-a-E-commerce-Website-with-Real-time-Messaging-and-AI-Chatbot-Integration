@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ExternalLink, Loader2, LogIn, ShoppingBag } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
@@ -11,19 +18,23 @@ import {
   submitCheckoutApi,
 } from "@/api/payment";
 import {
+  clearBuyNowItem,
   clearPendingOrderSnapshot,
   combineFullName,
+  estimateDirectShippingFee,
   evaluateDiscountEligibility,
   normalizePaymentMethod,
+  readBuyNowItem,
   saveLatestCodOrderSnapshot,
   savePendingOrderSnapshot,
   splitVietnameseFullName,
   validateCheckoutForm,
 } from "@/lib/checkout-storage";
-import { formatCartItemVariant } from "@/types/cart";
+import { formatCartItemVariant, type CartItemResponse } from "@/types/cart";
 import type {
   CheckoutFormErrors,
   CheckoutFormValues,
+  CheckoutRequestPayload,
   DiscountItem,
   PaymentMethod,
   PendingOrderSnapshot,
@@ -47,24 +58,41 @@ const INITIAL_FORM_VALUES: CheckoutFormValues = {
   note: "",
 };
 
+const emptySubscribe = () => () => {};
+
 /**
  * Main client container for /checkout:
- * - Loads cart, prefilled shipping info, and active discounts
+ * - Supports both Cart checkout and direct "Mua ngay" (?mode=buy-now)
+ * - Loads prefilled shipping info and active discounts (plus cart when not in direct mode)
  * - Handles validation, live discount calculation, double-submit guard
  * - Redirects to payment gateway (MoMo/VNPay) or /order-confirmation (COD)
  */
 export function CheckoutView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { auth, isAppLoading } = useAuth();
   const { cart, isLoading: isCartLoading, refreshCart } = useCart();
+
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const isDirectMode = searchParams.get("mode") === "buy-now";
+  const buyNowItem = useMemo(() => {
+    if (!isClient || !isDirectMode) return null;
+    return readBuyNowItem();
+  }, [isClient, isDirectMode]);
 
   const [formValues, setFormValues] = useState<CheckoutFormValues>(INITIAL_FORM_VALUES);
   const [formErrors, setFormErrors] = useState<CheckoutFormErrors>({});
   const [savedAddressId, setSavedAddressId] = useState<number | null>(null);
+  const [savedAddressIdKh, setSavedAddressIdKh] = useState<number | null>(null);
   const [isPrefilled, setIsPrefilled] = useState(false);
 
   const [discounts, setDiscounts] = useState<DiscountItem[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(false);
+  const [hasLoadedData, setHasLoadedData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedDiscount, setSelectedDiscount] = useState<DiscountItem | null>(null);
@@ -88,7 +116,7 @@ export function CheckoutView() {
       const [infoRes, discountsRes] = await Promise.all([
         fetchCheckoutInfoApi(),
         fetchCheckoutDiscountsApi(),
-        refreshCart(),
+        ...(isDirectMode ? [] : [refreshCart()]),
       ]);
 
       if (infoRes.ok && infoRes.data) {
@@ -97,6 +125,7 @@ export function CheckoutView() {
           info.hoVaTen || auth.user?.fullName || ""
         );
         setSavedAddressId(info.id ?? null);
+        setSavedAddressIdKh(info.idKh ?? null);
         setIsPrefilled(
           Boolean(info.hoVaTen || info.streetName || info.soDienThoai)
         );
@@ -134,8 +163,9 @@ export function CheckoutView() {
       setDataError("Đã xảy ra lỗi khi tải dữ liệu thanh toán.");
     } finally {
       setIsDataLoading(false);
+      setHasLoadedData(true);
     }
-  }, [auth.user, refreshCart]);
+  }, [auth.user, isDirectMode, refreshCart]);
 
   useEffect(() => {
     if (isAppLoading || !auth.isAuthenticated) return;
@@ -144,9 +174,32 @@ export function CheckoutView() {
     loadCheckoutData();
   }, [isAppLoading, auth.isAuthenticated, loadCheckoutData]);
 
-  const items = cart?.items || [];
-  const subtotal = cart?.totalPrice ?? 0;
-  const baseShippingFee = cart?.feeShip ?? 0;
+  const directItems: CartItemResponse[] = useMemo(() => {
+    if (!isDirectMode || !buyNowItem) return [];
+    return [
+      {
+        id: buyNowItem.maPhienBanSp,
+        cartId: 0,
+        maPhienBanSp: buyNowItem.maPhienBanSp,
+        soluong: buyNowItem.soluong,
+        productId: buyNowItem.productId,
+        productName: buyNowItem.productName,
+        image: buyNowItem.image,
+        price: buyNowItem.price,
+        ramLabel: buyNowItem.ramLabel,
+        romLabel: buyNowItem.romLabel,
+        colorName: buyNowItem.colorName,
+        subtotal: buyNowItem.price * buyNowItem.soluong,
+      },
+    ];
+  }, [isDirectMode, buyNowItem]);
+
+  const items = isDirectMode ? directItems : cart?.items || [];
+  const subtotal = isDirectMode
+    ? buyNowItem
+      ? buyNowItem.price * buyNowItem.soluong
+      : 0
+    : cart?.totalPrice ?? 0;
 
   const effectiveSelectedDiscount = useMemo(() => {
     if (!selectedDiscount) return null;
@@ -161,6 +214,15 @@ export function CheckoutView() {
       Math.max(0, effectiveSelectedDiscount.discountAmount || 0)
     );
   }, [effectiveSelectedDiscount, subtotal]);
+
+  const baseShippingFee = useMemo(() => {
+    if (isDirectMode) {
+      if (!buyNowItem) return 0;
+      const afterDiscount = Math.max(0, subtotal - discountAmount);
+      return estimateDirectShippingFee(afterDiscount);
+    }
+    return cart?.feeShip ?? 0;
+  }, [isDirectMode, buyNowItem, subtotal, discountAmount, cart?.feeShip]);
 
   const finalTotal = useMemo(() => {
     const afterDiscount = Math.max(0, subtotal - discountAmount);
@@ -183,7 +245,11 @@ export function CheckoutView() {
 
   const handleSubmit = async () => {
     if (submitLockRef.current || isSubmitting) return;
-    if (!cart || items.length === 0) return;
+    if (isDirectMode) {
+      if (!buyNowItem) return;
+    } else if (!cart || items.length === 0) {
+      return;
+    }
 
     const errors = validateCheckoutForm(formValues);
     if (Object.keys(errors).length > 0) {
@@ -201,29 +267,58 @@ export function CheckoutView() {
 
     const fullName = combineFullName(formValues.lastName, formValues.firstName);
 
+    const payload: CheckoutRequestPayload =
+      isDirectMode && buyNowItem
+        ? {
+            infoAddress: {
+              id: savedAddressId,
+              idKh: savedAddressIdKh ?? cart?.idkh ?? null,
+              hoVaTen: fullName,
+              email: formValues.email.trim(),
+              soDienThoai: formValues.phone.trim(),
+              streetName: formValues.streetName.trim(),
+              district: formValues.district.trim(),
+              city: formValues.city.trim(),
+              country: "Việt Nam",
+              note: formValues.note.trim(),
+            },
+            paymentMethod,
+            codeDiscount: effectiveSelectedDiscount
+              ? effectiveSelectedDiscount.code
+              : "",
+            direct: true,
+            cartItemRequest: {
+              maPhienBanSp: buyNowItem.maPhienBanSp,
+              soluong: buyNowItem.soluong,
+            },
+          }
+        : {
+            infoAddress: {
+              id: savedAddressId,
+              idKh: cart?.idkh ?? savedAddressIdKh ?? null,
+              hoVaTen: fullName,
+              email: formValues.email.trim(),
+              soDienThoai: formValues.phone.trim(),
+              streetName: formValues.streetName.trim(),
+              district: formValues.district.trim(),
+              city: formValues.city.trim(),
+              country: "Việt Nam",
+              note: formValues.note.trim(),
+            },
+            cartRequest: {
+              id: cart!.id,
+              idkh: cart!.idkh,
+            },
+            paymentMethod,
+            codeDiscount: effectiveSelectedDiscount
+              ? effectiveSelectedDiscount.code
+              : "",
+            direct: false,
+            cartItemRequest: null,
+          };
+
     try {
-      const response = await submitCheckoutApi({
-        infoAddress: {
-          id: savedAddressId,
-          idKh: cart.idkh ?? null,
-          hoVaTen: fullName,
-          email: formValues.email.trim(),
-          soDienThoai: formValues.phone.trim(),
-          streetName: formValues.streetName.trim(),
-          district: formValues.district.trim(),
-          city: formValues.city.trim(),
-          country: "Việt Nam",
-          note: formValues.note.trim(),
-        },
-        cartRequest: {
-          id: cart.id,
-          idkh: cart.idkh,
-        },
-        paymentMethod,
-        codeDiscount: effectiveSelectedDiscount ? effectiveSelectedDiscount.code : "",
-        isDirect: false,
-        cartItemRequest: null,
-      });
+      const response = await submitCheckoutApi(payload);
 
       if (!response.ok) {
         setSubmitError(response.error);
@@ -270,7 +365,11 @@ export function CheckoutView() {
         expiresAt: expiresIso,
       };
 
-      await refreshCart();
+      if (isDirectMode) {
+        clearBuyNowItem();
+      } else {
+        await refreshCart();
+      }
 
       if (data.paymentUrl) {
         savePendingOrderSnapshot(snapshot);
@@ -304,8 +403,16 @@ export function CheckoutView() {
     }
   };
 
+  const directBackHref = buyNowItem?.productSlug
+    ? `/products/${buyNowItem.productSlug}`
+    : "/products";
+
   // 1. Loading state
-  if (isAppLoading || (auth.isAuthenticated && (isDataLoading || isCartLoading) && !cart)) {
+  const isWaitingForCheckoutData = isDirectMode
+    ? !isClient || (auth.isAuthenticated && isDataLoading && !hasLoadedData)
+    : auth.isAuthenticated && (isDataLoading || isCartLoading) && !cart;
+
+  if (isAppLoading || isWaitingForCheckoutData) {
     return (
       <div className="space-y-6">
         <div className="rounded-xl border border-line bg-surface p-6 space-y-3">
@@ -352,7 +459,13 @@ export function CheckoutView() {
           <Button
             variant="primary"
             size="lg"
-            onClick={() => router.push("/login?redirect=/checkout")}
+            onClick={() =>
+              router.push(
+                isDirectMode
+                  ? "/login?redirect=/checkout?mode=buy-now"
+                  : "/login?redirect=/checkout"
+              )
+            }
             className="bg-tech hover:bg-tech-hover text-ink-inverse gap-2"
           >
             <Icon icon={LogIn} size={16} />
@@ -361,24 +474,36 @@ export function CheckoutView() {
           <Button
             variant="secondary"
             size="lg"
-            onClick={() => router.push("/cart")}
+            onClick={() => router.push(isDirectMode ? directBackHref : "/cart")}
           >
-            Quay lại giỏ hàng
+            {isDirectMode ? "Quay lại sản phẩm" : "Quay lại giỏ hàng"}
           </Button>
         </div>
       </div>
     );
   }
 
-  // 3. Empty cart state
+  // 3. Empty state
   if (items.length === 0 && !redirectingGateway) {
     return (
       <div className="space-y-6">
-        <CheckoutHeader itemCount={0} />
+        <CheckoutHeader
+          itemCount={0}
+          isDirect={isDirectMode}
+          backHref={directBackHref}
+        />
         <EmptyState
           icon={ShoppingBag}
-          title="Chưa có sản phẩm nào để thanh toán"
-          description="Giỏ hàng của bạn hiện đang trống. Hãy chọn thiết bị công nghệ yêu thích trước khi tiến hành thanh toán."
+          title={
+            isDirectMode
+              ? "Không tìm thấy sản phẩm mua ngay"
+              : "Chưa có sản phẩm nào để thanh toán"
+          }
+          description={
+            isDirectMode
+              ? "Phiên mua ngay đã hết hạn hoặc chưa có sản phẩm được chọn. Vui lòng chọn lại sản phẩm để tiếp tục."
+              : "Giỏ hàng của bạn hiện đang trống. Hãy chọn thiết bị công nghệ yêu thích trước khi tiến hành thanh toán."
+          }
           actionLabel="Khám phá sản phẩm"
           onAction={() => router.push("/products")}
           className="min-h-[320px] rounded-2xl border border-line bg-surface p-8"
@@ -387,9 +512,17 @@ export function CheckoutView() {
     );
   }
 
+  const totalItemCount = isDirectMode
+    ? buyNowItem?.soluong ?? 0
+    : cart?.totalItems;
+
   return (
     <div className="space-y-6">
-      <CheckoutHeader itemCount={cart?.totalItems} />
+      <CheckoutHeader
+        itemCount={totalItemCount}
+        isDirect={isDirectMode}
+        backHref={directBackHref}
+      />
 
       {dataError && (
         <div
@@ -436,6 +569,8 @@ export function CheckoutView() {
           finalTotal={finalTotal}
           paymentMethod={paymentMethod}
           isSubmitting={isSubmitting}
+          isDirect={isDirectMode}
+          backHref={directBackHref}
           onSelectDiscount={setSelectedDiscount}
           onSelectPaymentMethod={setPaymentMethod}
           onSubmit={handleSubmit}

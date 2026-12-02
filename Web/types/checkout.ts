@@ -42,6 +42,20 @@ export interface CheckoutFormValues {
 
 export type CheckoutFormErrors = Partial<Record<keyof CheckoutFormValues, string>>;
 
+export interface BuyNowCheckoutItem {
+  maPhienBanSp: number;
+  soluong: number;
+  productId?: number;
+  productName: string;
+  productSlug?: string;
+  image: string;
+  price: number;
+  ramLabel?: string;
+  romLabel?: string;
+  colorName?: string;
+  stockQuantity?: number;
+}
+
 export interface CheckoutRequestPayload {
   infoAddress: {
     id?: number | null;
@@ -55,13 +69,13 @@ export interface CheckoutRequestPayload {
     country?: string;
     note?: string;
   };
-  cartRequest: {
+  cartRequest?: {
     id: number;
     idkh?: number;
-  };
+  } | null;
   paymentMethod: PaymentMethod;
   codeDiscount: string;
-  isDirect: boolean;
+  direct: boolean;
   cartItemRequest?: {
     maPhienBanSp: number;
     soluong: number;

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, KeyRound, UserRound } from "lucide-react";
+import { ChevronRight, KeyRound, Package, UserRound } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
 import { Container } from "@/components/layout/Container";
 import { cn } from "@/lib/utils";
 
-export type AccountSettingsSection = "profile" | "password";
+export type AccountSettingsSection = "profile" | "password" | "orders";
 
 interface AccountSettingsLayoutProps {
   activeSection: AccountSettingsSection;
@@ -26,6 +26,12 @@ const ACCOUNT_LINKS = [
     label: "Đổi mật khẩu",
     href: "/account/change-password",
     icon: KeyRound,
+  },
+  {
+    id: "orders",
+    label: "Quản lý đơn hàng",
+    href: "/account/orders",
+    icon: Package,
   },
 ] as const;
 

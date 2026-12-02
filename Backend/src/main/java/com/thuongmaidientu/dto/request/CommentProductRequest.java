@@ -25,6 +25,7 @@ public class CommentProductRequest {
     private Object absaAspects;
     private Integer idUser;
     private Integer idSp;
+    private Integer maphienbansp;
     private Integer feedback;
     private String feedbackContent;
     private String nhanVien;

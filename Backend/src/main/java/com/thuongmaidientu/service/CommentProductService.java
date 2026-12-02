@@ -4,8 +4,10 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.thuongmaidientu.dto.CommentProductDTO;
+import com.thuongmaidientu.dto.request.CommentProductRequest;
 import com.thuongmaidientu.dto.request.ProductFilterRequest;
 import com.thuongmaidientu.dto.response.CommentProductResponse;
 import com.thuongmaidientu.dto.response.ProductResponse;
@@ -41,4 +43,8 @@ public interface CommentProductService {
 
 	Page<CommentProductResponse> findCommentsByProductFilter(String slug, Integer rating, String aspect,
 			Pageable pageable);
+
+	CommentProductResponse saveComment(CommentProductRequest request, MultipartFile file, String email);
+
+	CommentProductResponse fetchExistComment(Integer orderId, Integer productVariantId, String email);
 }
