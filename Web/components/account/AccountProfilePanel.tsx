@@ -1,12 +1,52 @@
 "use client";
 
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { updateAccountProfile } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 
 export function AccountProfilePanel() {
-  const { auth, isAppLoading } = useAuth();
+  const { auth, isAppLoading, setAuth } = useAuth();
+  const [fullName, setFullName] = useState(auth.user?.fullName ?? "");
+  const [isSaving, setIsSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setFullName(auth.user?.fullName ?? "");
+  }, [auth.user?.fullName]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedFullName = fullName.trim();
+
+    if (!trimmedFullName) {
+      setFeedback({ type: "error", message: "Vui lòng nhập họ và tên." });
+      return;
+    }
+
+    setIsSaving(true);
+    setFeedback(null);
+
+    const result = await updateAccountProfile({ fullName: trimmedFullName });
+
+    if (result.ok) {
+      setAuth({ isAuthenticated: true, user: result.data });
+      setFullName(result.data.fullName);
+      setFeedback({
+        type: "success",
+        message: "Thông tin cá nhân đã được cập nhật.",
+      });
+    } else {
+      setFeedback({ type: "error", message: result.error.message });
+    }
+
+    setIsSaving(false);
+  }
 
   if (isAppLoading) {
     return (
@@ -45,65 +85,81 @@ export function AccountProfilePanel() {
         <div>
           <h2 className="text-lg font-semibold text-ink">Thông tin cá nhân</h2>
           <p className="mt-1 text-sm leading-6 text-ink-2">
-            Thông tin hồ sơ hiện được cung cấp bởi tài khoản đăng nhập.
+            Cập nhật họ và tên của bạn. Email và tên đăng nhập không thể chỉnh
+            sửa tại đây.
           </p>
         </div>
         <span className="inline-flex w-fit items-center rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-2">
-          Chỉ xem
+          Hồ sơ tài khoản
         </span>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <TextField
-          id="account-full-name"
-          label="Họ và tên"
-          value={auth.user.fullName || "Chưa cập nhật"}
-          readOnly
-        />
-        <TextField
-          id="account-email"
-          label="Email"
-          type="email"
-          value={auth.user.email || "Chưa cập nhật"}
-          readOnly
-        />
-        <TextField
-          id="account-username"
-          label="Tên đăng nhập"
-          value={auth.user.username || "Chưa cập nhật"}
-          readOnly
-        />
-        <TextField
-          id="account-role"
-          label="Loại tài khoản"
-          value={
-            auth.user.role.toLowerCase() === "admin"
-              ? "Quản trị viên"
-              : "Khách hàng"
-          }
-          readOnly
-        />
-      </div>
+      <form onSubmit={handleSubmit}>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <TextField
+            id="account-full-name"
+            label="Họ và tên"
+            value={fullName}
+            onChange={(event) => {
+              setFullName(event.target.value);
+              setFeedback(null);
+            }}
+            maxLength={100}
+            required
+          />
+          <TextField
+            id="account-email"
+            label="Email"
+            type="email"
+            value={auth.user.email || "Chưa cập nhật"}
+            readOnly
+          />
+          <TextField
+            id="account-username"
+            label="Tên đăng nhập"
+            value={auth.user.username || "Chưa cập nhật"}
+            readOnly
+          />
+          <TextField
+            id="account-role"
+            label="Loại tài khoản"
+            value={
+              auth.user.role.toLowerCase() === "admin"
+                ? "Quản trị viên"
+                : "Khách hàng"
+            }
+            readOnly
+          />
+        </div>
 
-      <div className="mt-5 rounded-lg border border-line bg-canvas px-4 py-3">
-        <p className="text-sm font-medium text-ink">Chưa thể chỉnh sửa hồ sơ</p>
-        <p className="mt-1 text-sm leading-6 text-ink-2">
-          Giao diện quản lý tài khoản đã sẵn sàng. Chức năng lưu thay đổi sẽ
-          được bổ sung khi có API cập nhật hồ sơ.
-        </p>
-      </div>
+        {feedback && (
+          <p
+            className={`mt-4 text-sm ${
+              feedback.type === "success" ? "text-success" : "text-danger"
+            }`}
+            role={feedback.type === "error" ? "alert" : "status"}
+          >
+            {feedback.message}
+          </p>
+        )}
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <Link
-          href="/account/change-password"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-line px-4 py-2 text-base font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Đổi mật khẩu
-        </Link>
-        <Button type="button" disabled className="w-full sm:w-auto">
-          Lưu thay đổi
-        </Button>
-      </div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <Link
+            href="/account/change-password"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-line px-4 py-2 text-base font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Đổi mật khẩu
+          </Link>
+          <Button
+            type="submit"
+            disabled={isSaving || fullName.trim() === auth.user.fullName}
+            loading={isSaving}
+            className="w-full sm:w-auto"
+          >
+            {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }

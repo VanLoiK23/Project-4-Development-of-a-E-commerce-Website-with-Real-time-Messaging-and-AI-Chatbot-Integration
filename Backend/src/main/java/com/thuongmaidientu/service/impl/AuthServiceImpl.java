@@ -15,8 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.thuongmaidientu.config.JwtProvider;
+import com.thuongmaidientu.dto.request.ChangePasswordRequest;
 import com.thuongmaidientu.dto.request.LoginRequest;
 import com.thuongmaidientu.dto.request.RegisterRequest;
+import com.thuongmaidientu.dto.request.UpdateAccountProfileRequest;
 import com.thuongmaidientu.dto.response.AccountResponse;
 import com.thuongmaidientu.dto.response.LoginResponse;
 import com.thuongmaidientu.dto.response.TokenResponse;
@@ -302,6 +304,7 @@ public class AuthServiceImpl implements AuthService {
     private AccountResponse toAccountResponse(UserEntity user) {
         return AccountResponse.builder().id(user.getId()).fullName(user.getName()).email(user.getEmail())
                 .role(user.getRole()).status(user.getStatus()).username(user.getUsername())
+                .hasPassword(user.getPassword() != null)
                 .createdAt(user.getTimeCreateAcc()).build();
     }
 
@@ -311,6 +314,32 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User with email:" + email + " not found"));
 
         return toAccountResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public AccountResponse updateAccountProfile(String email, UpdateAccountProfileRequest request) {
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User with email:" + email + " not found"));
+
+        user.setName(request.getFullName().trim());
+        return toAccountResponse(userRepository.saveAndFlush(user));
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User with email:" + email + " not found"));
+
+        if (user.getPassword() != null
+                && (request.getCurrentPassword() == null
+                        || !passwordEncoder.matches(request.getCurrentPassword(), user.getPassword()))) {
+            throw new InvalidCredentialsException("Mật khẩu hiện tại không chính xác.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     @Override
