@@ -8,15 +8,18 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.thuongmaidientu.dto.request.ForgotPasswordRequest;
 import com.thuongmaidientu.dto.request.GoogleLoginExchangeRequest;
+import com.thuongmaidientu.dto.request.ChangePasswordRequest;
 import com.thuongmaidientu.dto.request.LoginRequest;
 import com.thuongmaidientu.dto.request.RegisterRequest;
 import com.thuongmaidientu.dto.request.ResetPasswordRequest;
+import com.thuongmaidientu.dto.request.UpdateAccountProfileRequest;
 import com.thuongmaidientu.dto.request.ValidateRequestDTO;
 import com.thuongmaidientu.dto.response.AccountResponse;
 import com.thuongmaidientu.dto.response.LoginResponse;
@@ -86,6 +89,22 @@ public class AuthController {
 	@GetMapping("/account")
 	public ResponseEntity<AccountResponse> findAccount(Authentication authentication) {
 		return ResponseEntity.ok(authService.findAccount(currentUser(authentication)));
+	}
+
+	@PutMapping("/account/profile")
+	public ResponseEntity<AccountResponse> updateAccountProfile(
+			Authentication authentication,
+			@Valid @RequestBody UpdateAccountProfileRequest request) {
+		return ResponseEntity.ok(authService.updateAccountProfile(currentUser(authentication), request));
+	}
+
+	@PutMapping("/account/password")
+	public ResponseEntity<MessageResponse> changePassword(
+			Authentication authentication,
+			@Valid @RequestBody ChangePasswordRequest request) {
+		authService.changePassword(currentUser(authentication), request);
+		return ResponseEntity.ok(
+				MessageResponse.builder().message("Mật khẩu đã được cập nhật thành công.").build());
 	}
 
 	@PostMapping("/forgot-password")

@@ -47,6 +47,15 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface UpdateAccountProfileRequest {
+  fullName: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword?: string;
+  newPassword: string;
+}
+
 /**
  * com.thuongmaidientu.dto.request.ValidateRequestDTO
  * Dùng cho cả 2 endpoint:
@@ -100,6 +109,7 @@ export interface AccountResponse {
   fullName: string;
   email: string;
   username: string;
+  hasPassword: boolean;
   role: "ADMIN" | "CUSTOMER";
   status: "ACTIVE" | "LOCKED";
   createdAt: string | Date;
@@ -177,6 +187,7 @@ export interface User {
   email: string;
   fullName: string;
   username?: string;
+  hasPassword?: boolean;
   phone?: string;
   role: "customer" | "admin" | "ADMIN" | "CUSTOMER";
   status?: "ACTIVE" | "LOCKED" | "active" | "locked";
