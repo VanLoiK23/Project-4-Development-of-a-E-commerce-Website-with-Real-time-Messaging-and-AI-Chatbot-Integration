@@ -22,6 +22,7 @@ public class AccountResponse {
     private String fullName;
     private String email;
     private String username;
+    private boolean hasPassword;
     private AccountRole role;
     private AccountStatus status;
     private Date createdAt;

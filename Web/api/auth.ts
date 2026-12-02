@@ -6,6 +6,7 @@ import {
   AuthError,
   AuthProvider,
   BackendErrorResponse,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginParams,
   LoginRequest,
@@ -20,6 +21,7 @@ import {
   ResetPasswordRequest,
   SendOtpParams,
   SendOtpResponse,
+  UpdateAccountProfileRequest,
   User,
   ValidateRequestDTO,
   VerifyOtpParams,
@@ -179,6 +181,7 @@ export function toUser(account: AccountResponse): User {
     email: account.email,
     fullName: account.fullName,
     username: account.username,
+    hasPassword: account.hasPassword,
     role: account.role.toLowerCase() as "admin" | "customer",
     status: account.status,
     createdAt: account.createdAt
@@ -558,6 +561,41 @@ export async function getAccount(): Promise<
     });
 
     return { ok: true, data };
+  } catch (error) {
+    return { ok: false, error: toAuthError(error) };
+  }
+}
+
+export async function updateAccountProfile(
+  params: UpdateAccountProfileRequest
+): Promise<ApiResponse<User>> {
+  try {
+    const data = await fetchAuth<AccountResponse>("auth/account/profile", {
+      method: "PUT",
+      body: JSON.stringify(params),
+    });
+
+    return { ok: true, data: toUser(data) };
+  } catch (error) {
+    return { ok: false, error: toAuthError(error) };
+  }
+}
+
+export async function changeAccountPassword(
+  params: ChangePasswordRequest
+): Promise<ApiResponse<{ updated: boolean }>> {
+  try {
+    await fetchAuth<MessageResponse>("auth/account/password", {
+      method: "PUT",
+      body: JSON.stringify({
+        newPassword: params.newPassword,
+        ...(params.currentPassword
+          ? { currentPassword: params.currentPassword }
+          : {}),
+      }),
+    });
+
+    return { ok: true, data: { updated: true } };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };
   }
