@@ -23,6 +23,7 @@ import { useCompare } from "@/hooks/use-compare";
 import { useCart } from "@/context/CartContext";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { saveBuyNowItem } from "@/lib/checkout-storage";
 
 export interface ProductPurchaseInfoProps {
   product: ProductDetailData;
@@ -123,28 +124,38 @@ export function ProductPurchaseInfo({
     }
   };
 
-  const handleBuyNow = async () => {
+  const handleBuyNow = () => {
     if (!auth.isAuthenticated) {
       router.push(`/login?redirect=/products/${product.slug}`);
       return;
     }
 
-    setIsAddingToCart(true);
-    try {
-      const variantId = selectedVariant.maPhienBanSP || Number(selectedVariant.id) || 1;
-      const res = await addToCart(variantId, quantity);
-      if (res.ok) {
-        router.push("/cart");
-      } else {
-        setCartSuccessMessage(res.message || "Thêm vào giỏ hàng thất bại.");
-        setTimeout(() => setCartSuccessMessage(null), 3500);
-      }
-    } catch {
-      setCartSuccessMessage("Đã xảy ra lỗi khi mua hàng.");
-      setTimeout(() => setCartSuccessMessage(null), 3500);
-    } finally {
-      setIsAddingToCart(false);
-    }
+    if (!inStock || quantity <= 0) return;
+
+    const variantId = selectedVariant.maPhienBanSP || Number(selectedVariant.id) || 1;
+    const unitPrice = selectedVariant.price || product.price;
+    const itemImage =
+      selectedVariant.image ||
+      product.image ||
+      product.images?.[0] ||
+      "/images/placeholder-phone.webp";
+    const parsedProductId = Number(product.id);
+
+    saveBuyNowItem({
+      maPhienBanSp: variantId,
+      soluong: quantity,
+      productId: Number.isFinite(parsedProductId) ? parsedProductId : undefined,
+      productName: product.name,
+      productSlug: product.slug,
+      image: itemImage,
+      price: unitPrice,
+      ramLabel: selectedVariant.ramLabel,
+      romLabel: selectedVariant.romLabel,
+      colorName: selectedVariant.colorName,
+      stockQuantity: selectedVariant.stockQuantity,
+    });
+
+    router.push("/checkout?mode=buy-now");
   };
 
   const isCompared = isInCompare(product.id);

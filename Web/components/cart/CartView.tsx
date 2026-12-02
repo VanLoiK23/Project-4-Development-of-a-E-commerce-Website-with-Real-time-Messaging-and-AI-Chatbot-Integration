@@ -24,7 +24,11 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatCartItemVariant } from "@/types/cart";
+import { formatCartItemVariant, type CartItemResponse } from "@/types/cart";
+import {
+  CartConfirmModal,
+  type CartConfirmTarget,
+} from "@/components/cart/CartConfirmModal";
 
 export function CartView() {
   const router = useRouter();
@@ -45,6 +49,7 @@ export function CartView() {
   const [activeItemId, setActiveItemId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isClearing, setIsClearing] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<CartConfirmTarget | null>(null);
 
   // Tải giỏ hàng khi người dùng đã đăng nhập
   useEffect(() => {
@@ -55,20 +60,19 @@ export function CartView() {
 
   // Xử lý thay đổi số lượng
   const handleQuantityChange = async (
-    cartItemId: number,
-    currentQty: number,
+    item: CartItemResponse,
     delta: number
   ) => {
-    const newQty = currentQty + delta;
+    const newQty = item.soluong + delta;
     if (newQty <= 0) {
-      handleRemoveItem(cartItemId);
+      setConfirmTarget({ type: "item", item });
       return;
     }
 
-    setActiveItemId(cartItemId);
+    setActiveItemId(item.id);
     setErrorMessage(null);
     try {
-      const res = await updateQuantity(cartItemId, newQty);
+      const res = await updateQuantity(item.id, newQty);
       if (!res.ok && res.message) {
         setErrorMessage(res.message);
       }
@@ -79,35 +83,49 @@ export function CartView() {
     }
   };
 
-  // Xử lý xóa một sản phẩm
-  const handleRemoveItem = async (cartItemId: number) => {
-    setActiveItemId(cartItemId);
-    setErrorMessage(null);
-    try {
-      const res = await removeItem(cartItemId);
-      if (!res.ok && res.message) {
-        setErrorMessage(res.message);
-      }
-    } catch {
-      setErrorMessage("Không thể xóa sản phẩm khỏi giỏ.");
-    } finally {
-      setActiveItemId(null);
-    }
+  // Mở hộp thoại xác nhận xóa một sản phẩm
+  const requestRemoveItem = (item: CartItemResponse) => {
+    setConfirmTarget({ type: "item", item });
   };
 
-  // Xử lý dọn sạch giỏ
-  const handleClearCart = async () => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa toàn bộ giỏ hàng?")) return;
+  // Mở hộp thoại xác nhận xóa toàn bộ giỏ hàng
+  const requestClearCart = () => {
+    setConfirmTarget({ type: "clear", itemCount: items.length });
+  };
+
+  // Thực thi xóa sau khi người dùng bấm "Xác nhận xóa"
+  const handleConfirmDelete = async () => {
+    if (!confirmTarget) return;
+
+    setErrorMessage(null);
+    if (confirmTarget.type === "item") {
+      const targetItemId = confirmTarget.item.id;
+      setActiveItemId(targetItemId);
+      try {
+        const res = await removeItem(targetItemId);
+        if (!res.ok && res.message) {
+          setErrorMessage(res.message);
+        }
+        setConfirmTarget(null);
+      } catch {
+        setErrorMessage("Không thể xóa sản phẩm khỏi giỏ.");
+        setConfirmTarget(null);
+      } finally {
+        setActiveItemId(null);
+      }
+      return;
+    }
 
     setIsClearing(true);
-    setErrorMessage(null);
     try {
       const res = await clearCart();
       if (!res.ok && res.message) {
         setErrorMessage(res.message);
       }
+      setConfirmTarget(null);
     } catch {
       setErrorMessage("Không thể dọn sạch giỏ hàng.");
+      setConfirmTarget(null);
     } finally {
       setIsClearing(false);
     }
@@ -284,7 +302,7 @@ export function CartView() {
             <span>Sản phẩm ({items.length})</span>
             <button
               type="button"
-              onClick={handleClearCart}
+              onClick={requestClearCart}
               disabled={isClearing || isUpdating}
               className="text-ink-3 hover:text-danger flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
               title="Xóa toàn bộ sản phẩm trong giỏ"
@@ -347,9 +365,7 @@ export function CartView() {
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          handleQuantityChange(item.id, item.soluong, -1)
-                        }
+                        onClick={() => handleQuantityChange(item, -1)}
                         disabled={isItemBusy || isUpdating}
                         className="flex h-9 w-9 items-center justify-center text-ink-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
                         aria-label={`Giảm số lượng ${item.productName}`}
@@ -370,9 +386,7 @@ export function CartView() {
 
                       <button
                         type="button"
-                        onClick={() =>
-                          handleQuantityChange(item.id, item.soluong, 1)
-                        }
+                        onClick={() => handleQuantityChange(item, 1)}
                         disabled={isItemBusy || isUpdating}
                         className="flex h-9 w-9 items-center justify-center text-ink-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
                         aria-label={`Tăng số lượng ${item.productName}`}
@@ -383,9 +397,9 @@ export function CartView() {
 
                     <button
                       type="button"
-                      onClick={() => handleRemoveItem(item.id)}
+                      onClick={() => requestRemoveItem(item)}
                       disabled={isItemBusy || isUpdating}
-                      className="hidden min-h-9 items-center gap-1.5 px-2 text-xs font-medium text-ink-2 hover:text-danger transition-colors sm:inline-flex disabled:opacity-40"
+                      className="hidden min-h-9 items-center gap-1.5 px-2 text-xs font-medium text-ink-2 hover:text-danger transition-colors sm:inline-flex disabled:opacity-40 cursor-pointer"
                       aria-label={`Xóa ${item.productName} khỏi giỏ hàng`}
                     >
                       <Icon icon={Trash2} size={14} />
@@ -409,9 +423,9 @@ export function CartView() {
 
                   <button
                     type="button"
-                    onClick={() => handleRemoveItem(item.id)}
+                    onClick={() => requestRemoveItem(item)}
                     disabled={isItemBusy || isUpdating}
-                    className="inline-flex min-h-9 min-w-9 items-center justify-center text-ink-3 hover:text-danger sm:hidden transition-colors"
+                    className="inline-flex min-h-9 min-w-9 items-center justify-center text-ink-3 hover:text-danger sm:hidden transition-colors cursor-pointer"
                     aria-label={`Xóa ${item.productName} khỏi giỏ hàng`}
                   >
                     <Icon icon={Trash2} size={16} />
@@ -480,6 +494,17 @@ export function CartView() {
           </Link>
         </aside>
       </div>
+
+      <CartConfirmModal
+        target={confirmTarget}
+        isSubmitting={isClearing || activeItemId !== null}
+        onCancel={() => {
+          if (!isClearing && activeItemId === null) {
+            setConfirmTarget(null);
+          }
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

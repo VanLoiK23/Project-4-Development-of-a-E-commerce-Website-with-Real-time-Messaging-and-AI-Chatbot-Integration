@@ -13,23 +13,44 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.thuongmaidientu.dto.CommentProductDTO;
+import com.thuongmaidientu.dto.request.CommentProductRequest;
 import com.thuongmaidientu.dto.response.CommentProductResponse;
 import com.thuongmaidientu.entity.CommentProductEntity;
 import com.thuongmaidientu.entity.KhachHangEntity;
 import com.thuongmaidientu.entity.PhieuXuatEntity;
 import com.thuongmaidientu.entity.ProductEntity;
+import com.thuongmaidientu.entity.ProductVariantEntity;
 import com.thuongmaidientu.repository.CommentProductRepository;
+import com.thuongmaidientu.repository.KhachHangRepository;
+import com.thuongmaidientu.repository.PhieuXuatRepository;
+import com.thuongmaidientu.repository.ProductRepository;
+import com.thuongmaidientu.repository.ProductVariantRepository;
+import com.thuongmaidientu.service.CloudinaryService;
 import com.thuongmaidientu.service.CommentProductService;
 
-@Service
-public class CommentProductServiceImpl implements CommentProductService {
-	@Autowired
-	private CommentProductMapper commentAndRateMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private CommentProductRepository commentAndRateRepository;
+@Service
+@RequiredArgsConstructor
+public class CommentProductServiceImpl implements CommentProductService {
+	private static final int ORDER_STATUS_DELIVERED = 4;
+
+	private final CommentProductMapper commentAndRateMapper;
+
+	private final CommentProductRepository commentAndRateRepository;
+
+	private final CommentProductRepository commentProductRepository;
+	private final KhachHangRepository khachHangRepository;
+	private final PhieuXuatRepository phieuXuatRepository;
+	private final CommentProductMapper commentProductMapper;
+	private final ProductRepository productRepository;
+	private final ProductVariantRepository productVariantRepository;
+
+	private final CloudinaryService cloudinaryService;
 
 	private CommentProductDTO convertToDTO(CommentProductEntity entity) {
 		CommentProductDTO dto = commentAndRateMapper.toDTO(entity);
@@ -193,6 +214,105 @@ public class CommentProductServiceImpl implements CommentProductService {
 				rating != null ? rating.doubleValue() : null, aspect, pageable);
 
 		return comments.map(commentAndRateMapper::toResponse);
+	}
+
+	@Override
+	@Transactional
+	public CommentProductResponse saveComment(CommentProductRequest request, MultipartFile file, String email) {
+		KhachHangEntity customer = khachHangRepository.findByEmail(email)
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản khách hàng"));
+
+		PhieuXuatEntity order = phieuXuatRepository.findById(request.getOrderId().longValue())
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+
+		if (order.getKhachHangMua() == null
+				|| !order.getKhachHangMua().getMaKhachHang().equals(customer.getMaKhachHang())) {
+			throw new IllegalArgumentException("Bạn không có quyền đánh giá đơn hàng này");
+		}
+
+		if (order.getStatus() == null || order.getStatus() != 4) {
+			throw new IllegalStateException("Chỉ có thể đánh giá sản phẩm sau khi đơn hàng đã giao thành công");
+		}
+
+		ProductVariantEntity variant = productVariantRepository.findById((long) request.getMaphienbansp())
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên bản sản phẩm"));
+
+		ProductEntity product = variant.getSanPham();
+		if (product == null) {
+			throw new IllegalArgumentException("Không tìm thấy thông tin sản phẩm");
+		}
+
+		boolean hasPurchased = order.getPhieuxuatList() != null
+				&& order.getPhieuxuatList().stream()
+						.anyMatch(detail -> detail.getPhienBanSanPhamXuat() != null
+								&& detail.getPhienBanSanPhamXuat().getMaPhienBanSP().equals(variant.getMaPhienBanSP()));
+
+		if (!hasPurchased) {
+			throw new IllegalArgumentException("Sản phẩm này không thuộc đơn hàng của bạn");
+		}
+
+		CommentProductEntity commentEntity = commentProductRepository
+				.findByUser_MaKhachHangAndOrder_IdAndProduct_Id(
+						customer.getMaKhachHang(),
+						order.getId(),
+						product.getId())
+				.orElseGet(() -> {
+					CommentProductEntity newComment = new CommentProductEntity();
+					newComment.setUser(customer);
+					newComment.setOrder(order);
+					newComment.setProduct(product);
+					newComment.setNgayDanhGia(new Date());
+					return newComment;
+				});
+
+		String imgUrl = commentEntity.getImg() != null ? commentEntity.getImg() : "";
+		if (request.getImg() != null && !request.getImg().isBlank()) {
+			imgUrl = request.getImg().trim();
+		}
+
+		if (file != null && !file.isEmpty()) {
+			String publicId = "review_" + order.getId() + "_" + variant.getMaPhienBanSP() + "_"
+					+ System.currentTimeMillis();
+			String uploadedUrl = cloudinaryService.uploadFile(file, publicId);
+			if (uploadedUrl == null || uploadedUrl.isBlank()) {
+				throw new RuntimeException("Upload ảnh đánh giá lên Cloudinary thất bại");
+			}
+			imgUrl = uploadedUrl;
+		}
+
+		commentEntity.setRate(request.getRate() != null ? request.getRate().doubleValue() : 0.0);
+		commentEntity.setContent(request.getContent() != null ? request.getContent().trim() : "");
+		commentEntity.setImg(imgUrl);
+		commentEntity.setHasMedia(imgUrl.isEmpty() ? 0 : 1);
+		commentEntity.setVerified(1);
+		commentEntity.setNgayDanhGia(new Date());
+
+		CommentProductEntity saved = commentProductRepository.save(commentEntity);
+		return commentProductMapper.toResponse(saved);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CommentProductResponse fetchExistComment(Integer orderId, Integer productVariantId, String email) {
+		if (orderId == null || productVariantId == null) {
+			throw new IllegalArgumentException("Thiếu orderId hoặc productVariantId");
+		}
+
+		KhachHangEntity customer = khachHangRepository.findByEmail(email)
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản khách hàng"));
+
+		ProductVariantEntity variant = productVariantRepository.findById((long) productVariantId)
+				.orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên bản sản phẩm"));
+
+		ProductEntity product = variant.getSanPham();
+		if (product == null) {
+			return null;
+		}
+
+		return commentProductRepository
+				.findByUser_MaKhachHangAndOrder_IdAndProduct_Id(customer.getMaKhachHang(), orderId, product.getId())
+				.map(commentProductMapper::toResponse)
+				.orElse(null);
 	}
 
 }

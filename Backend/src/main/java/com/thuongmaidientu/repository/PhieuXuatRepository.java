@@ -58,6 +58,38 @@ public interface PhieuXuatRepository extends JpaRepository<PhieuXuatEntity, Long
 	List<PhieuXuatEntity> findOrdersSuccessByOptionalFilters(@Param("fromDate") Date fromDate, @Param("st") Integer st,
 			Pageable pageable);
 
+	Page<PhieuXuatEntity> findByKhachHangMua_EmailAndStatus(String email, Integer status, Pageable pageable);
+
+	Page<PhieuXuatEntity> findByKhachHangMua_EmailAndStatusNot(String email, Integer status, Pageable pageable);
+
+	@Query("""
+			SELECT p FROM PhieuXuatEntity p
+			WHERE p.khachHangMua.email = :email
+			  AND p.status IN :notFinishStatuses
+			  AND (:status IS NULL OR p.status = :status)
+			  AND (:codeCart IS NULL OR :codeCart = ''
+			       OR LOWER(p.codeCart) LIKE LOWER(CONCAT('%', :codeCart, '%')))
+			""")
+	Page<PhieuXuatEntity> findCustomerOrdersNotFinish(
+			@Param("email") String email,
+			@Param("notFinishStatuses") List<Integer> notFinishStatuses,
+			@Param("status") Integer status,
+			@Param("codeCart") String codeCart,
+			Pageable pageable);
+
+	@Query("""
+			SELECT p FROM PhieuXuatEntity p
+			WHERE p.khachHangMua.email = :email
+			  AND p.status IN :finishStatuses
+			  AND (:codeCart IS NULL OR :codeCart = ''
+			       OR LOWER(p.codeCart) LIKE LOWER(CONCAT('%', :codeCart, '%')))
+			""")
+	Page<PhieuXuatEntity> findCustomerOrdersFinish(
+			@Param("email") String email,
+			@Param("finishStatuses") List<Integer> finishStatuses,
+			@Param("codeCart") String codeCart,
+			Pageable pageable);
+
 	@Query(value = """
 			    SELECT p.* FROM phieuxuat p
 			    WHERE p.save='active'

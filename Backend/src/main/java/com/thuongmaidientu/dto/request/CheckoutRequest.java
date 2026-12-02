@@ -1,5 +1,7 @@
 package com.thuongmaidientu.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,7 +20,6 @@ public class CheckoutRequest {
     @Valid
     private ThongTinGiaoHangRequest infoAddress;
 
-    @NotNull(message = "Giỏ hàng không được để trống")
     private CartRequest cartRequest;
 
     @NotBlank(message = "Vui lòng chọn phương thức thanh toán")
@@ -28,6 +29,7 @@ public class CheckoutRequest {
     private String codeDiscount = "";
 
     @Builder.Default
+    @JsonProperty("direct")
     private boolean isDirect = false;
 
     private CartItemRequest cartItemRequest;

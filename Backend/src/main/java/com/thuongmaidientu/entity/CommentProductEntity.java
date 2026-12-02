@@ -13,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
@@ -111,4 +112,35 @@ public class CommentProductEntity {
 	@Column(name = "absa_at")
 	@Temporal(TemporalType.TIMESTAMP)
 	private Date absaAt;
+
+	@PrePersist
+	protected void onCreate() {
+		if (this.content == null) {
+			this.content = "";
+		}
+		if (this.rate == null) {
+			this.rate = 0.0;
+		}
+		if (this.img == null) {
+			this.img = "";
+		}
+		if (this.hasMedia == null) {
+			this.hasMedia = 0;
+		}
+		if (this.helpfulCount == null) {
+			this.helpfulCount = 0;
+		}
+		if (this.verified == null) {
+			this.verified = 0;
+		}
+		if (this.feedback == null) {
+			this.feedback = 0;
+		}
+		if (this.ngayDanhGia == null) {
+			this.ngayDanhGia = new Date();
+		}
+		if (this.isValid == null) {
+			this.isValid = true;
+		}
+	}
 }

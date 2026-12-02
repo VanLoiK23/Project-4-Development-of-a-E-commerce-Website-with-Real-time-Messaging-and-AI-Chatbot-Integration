@@ -3,6 +3,7 @@ package com.thuongmaidientu.service;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.thuongmaidientu.dto.DoanhThuByWeekOrMonthDTO;
@@ -10,13 +11,15 @@ import com.thuongmaidientu.dto.OrderByWeekOrMonthDTO;
 import com.thuongmaidientu.dto.PhieuXuatDTO;
 import com.thuongmaidientu.dto.PnPxByMonthDTO;
 import com.thuongmaidientu.dto.PnPxByQuarterDTO;
+import com.thuongmaidientu.dto.response.OrderDetailResponse;
+import com.thuongmaidientu.dto.response.PhieuXuatResponse;
 
 import org.springframework.data.util.Pair;
 
 public interface PhieuXuatService {
 
 	PhieuXuatDTO findById(int mapx);
-	
+
 	PhieuXuatDTO findById(long mapx);
 
 	PhieuXuatDTO save(PhieuXuatDTO pn);
@@ -35,7 +38,7 @@ public interface PhieuXuatService {
 
 	void updateStatus(int id, Integer st);
 
-	void updatePaymentStatus(Integer id,String paymentStatus);
+	void updatePaymentStatus(Integer id, String paymentStatus);
 
 	List<PhieuXuatDTO> findAllByDateAndStatusAndStatusPayment(Date fromDate, Integer st, String statusPayment,
 			Pageable pageable);
@@ -61,7 +64,7 @@ public interface PhieuXuatService {
 	List<String> getRevenueStatisticalByTimeFilter(String timeFilter);
 
 	List<Integer> getOrderStatisticalByTimeFilter(String timeFilter, Integer statusOptinal);
-	
+
 	Integer getStatusOrderFollowDoughnutChart(Integer statusOptinal);
 
 	List<Pair<String, Integer>> getTopSellingByTimeFilter(String timeFilter);
@@ -69,9 +72,23 @@ public interface PhieuXuatService {
 	PnPxByMonthDTO getPnPxByMonth();
 
 	PnPxByQuarterDTO getPnPxByQuarter();
-	
+
 	List<PhieuXuatDTO> getOrdersForStatiscal();
-	
+
 	List<Integer> getHistoryPayemnt(Integer maKH);
 
+	PhieuXuatResponse requestCancelOrder(int id, String reason, String email);
+
+	Page<PhieuXuatResponse> fetchOrderNotFinish(
+			String email,
+			Integer status,
+			String codeCart,
+			Pageable pageable);
+
+	Page<PhieuXuatResponse> fetchOrderFinish(
+			String email,
+			String codeCart,
+			Pageable pageable);
+
+	OrderDetailResponse findOrderDetailById(int id, String email, boolean isAdmin);
 }

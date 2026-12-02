@@ -1,4 +1,5 @@
 import {
+  BuyNowCheckoutItem,
   CheckoutFormErrors,
   CheckoutFormValues,
   DiscountItem,
@@ -11,6 +12,10 @@ import { validateEmail, validatePhoneVN } from "@/lib/validation";
 
 const PENDING_CHECKOUT_STORAGE_KEY = "hvl_pending_checkout_v1";
 const LATEST_COD_ORDER_STORAGE_KEY = "hvl_latest_cod_order_v1";
+const BUY_NOW_CHECKOUT_STORAGE_KEY = "hvl_buy_now_checkout_v1";
+
+const DEFAULT_SHIPPING_FEE = 200_000;
+const FREE_SHIPPING_MIN_SUBTOTAL = 5_000_000;
 
 export const VIETNAM_CITIES: string[] = [
   "Hà Nội",
@@ -211,6 +216,54 @@ export function readLatestCodOrderSnapshot(): PendingOrderSnapshot | null {
     // Ignore
   }
   return null;
+}
+
+export function saveBuyNowItem(item: BuyNowCheckoutItem): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      BUY_NOW_CHECKOUT_STORAGE_KEY,
+      JSON.stringify(item)
+    );
+  } catch {
+    // Ignore storage quota / privacy errors
+  }
+}
+
+export function readBuyNowItem(): BuyNowCheckoutItem | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(BUY_NOW_CHECKOUT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BuyNowCheckoutItem;
+    if (
+      !parsed ||
+      typeof parsed.maPhienBanSp !== "number" ||
+      typeof parsed.soluong !== "number" ||
+      parsed.soluong <= 0
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearBuyNowItem(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(BUY_NOW_CHECKOUT_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function estimateDirectShippingFee(subtotalAfterDiscount: number): number {
+  if (subtotalAfterDiscount >= FREE_SHIPPING_MIN_SUBTOTAL) {
+    return 0;
+  }
+  return DEFAULT_SHIPPING_FEE;
 }
 
 export function formatPaymentMethodLabel(method?: string | null): string {

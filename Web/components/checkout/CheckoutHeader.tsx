@@ -4,13 +4,19 @@ import { Icon } from "@/components/ui/Icon";
 
 export interface CheckoutHeaderProps {
   itemCount?: number;
+  isDirect?: boolean;
+  backHref?: string;
 }
 
 /**
  * Checkout page header featuring HVL Shop branding, breadcrumb,
  * and a concise notice regarding the 15-minute online payment hold window.
  */
-export function CheckoutHeader({ itemCount }: CheckoutHeaderProps) {
+export function CheckoutHeader({
+  itemCount,
+  isDirect = false,
+  backHref = "/products",
+}: CheckoutHeaderProps) {
   return (
     <header className="mb-6 rounded-xl border border-line bg-surface px-5 py-6 sm:px-8 shadow-sm">
       <div className="flex flex-col items-center text-center gap-2">
@@ -32,10 +38,10 @@ export function CheckoutHeader({ itemCount }: CheckoutHeaderProps) {
           </Link>
           <Icon icon={ChevronRight} size={14} className="text-ink-3" />
           <Link
-            href="/cart"
+            href={isDirect ? backHref : "/cart"}
             className="hover:text-tech transition-colors font-medium rounded-xs"
           >
-            Giỏ hàng
+            {isDirect ? "Mua ngay" : "Giỏ hàng"}
           </Link>
           <Icon icon={ChevronRight} size={14} className="text-ink-3" />
           <span className="font-semibold text-ink" aria-current="page">

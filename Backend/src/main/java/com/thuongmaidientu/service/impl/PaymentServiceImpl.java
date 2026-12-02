@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.thuongmaidientu.dto.request.CartItemRequest;
 import com.thuongmaidientu.dto.request.CheckoutRequest;
 import com.thuongmaidientu.dto.request.MomoRequest;
 import com.thuongmaidientu.dto.request.ThongTinGiaoHangRequest;
@@ -107,13 +108,29 @@ public class PaymentServiceImpl implements PaymentService {
 
         List<CartItemEntity> cartItems = new ArrayList<>();
         if (!request.isDirect()) {
+            if (request.getCartRequest() == null || request.getCartRequest().getId() == null) {
+                throw new IllegalArgumentException("Thông tin giỏ hàng không được để trống");
+            }
             CartEntity cartEntity = cartRepository.findById((long) request.getCartRequest().getId())
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy giỏ hàng"));
             cartItems.addAll(cartItemRepository.findByIdCart_Id(cartEntity.getId()));
             cartEntity.setStatus(CartStatus.COMPLETED);
             cartRepository.saveAndFlush(cartEntity);
         } else {
-            cartItems.add(cartItemMapper.toEntity(request.getCartItemRequest()));
+            CartItemRequest directReq = request.getCartItemRequest();
+            if (directReq == null || directReq.getMaPhienBanSp() == null || directReq.getSoluong() == null
+                    || directReq.getSoluong() <= 0) {
+                throw new IllegalArgumentException("Thông tin sản phẩm mua ngay không hợp lệ");
+            }
+
+            ProductVariantEntity variant = productVariantRepository
+                    .findById((long) directReq.getMaPhienBanSp())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên bản sản phẩm"));
+
+            CartItemEntity directItem = new CartItemEntity();
+            directItem.setPhienbansanpham(variant);
+            directItem.setSoluong(directReq.getSoluong());
+            cartItems.add(directItem);
         }
 
         if (cartItems.isEmpty()) {
@@ -157,10 +174,12 @@ public class PaymentServiceImpl implements PaymentService {
         Integer feeShipping = systemConfigService.getShippingFee(subtotal.intValue());
         BigDecimal finalTotal = subtotal.add(BigDecimal.valueOf(feeShipping != null ? feeShipping : 0));
 
-        String paymentMethod = request.getPaymentMethod() != null ? request.getPaymentMethod().trim().toUpperCase()
+        String paymentMethod = request.getPaymentMethod() != null
+                ? request.getPaymentMethod().trim().toUpperCase()
                 : "COD";
         boolean isOnlinePayment = !"COD".equals(paymentMethod);
-        String codeCart = isOnlinePayment ? ("ORD" + System.currentTimeMillis()) : "";
+
+        String codeCart = "ORD" + System.currentTimeMillis();
 
         Date now = new Date();
         Date expiresAt = isOnlinePayment
@@ -185,6 +204,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .map(ProductVariantEntity::getMaPhienBanSP)
                 .toList();
 
+        List<CTPhieuXuat> createdDetails = new ArrayList<>();
+
         for (CartItemEntity item : cartItems) {
             int variantId = item.getPhienbansanpham().getMaPhienBanSP();
             int quantity = item.getSoluong();
@@ -199,12 +220,19 @@ public class PaymentServiceImpl implements PaymentService {
                     .phienBanSanPhamXuat(ProductVariantEntity.builder().maPhienBanSP(variantId).build())
                     .soLuong(quantity)
                     .build();
-            ctPhieuXuatRepository.saveAndFlush(ctPhieuXuat);
+            CTPhieuXuat savedDetail = ctPhieuXuatRepository.saveAndFlush(ctPhieuXuat);
+            createdDetails.add(savedDetail);
 
             for (Long imei : ctSanPhamService.selectListImei(variantId, PageRequest.of(0, quantity))) {
                 ctSanPhamService.updateCTSP(savedOrder.getId().intValue(), variantId, imei);
             }
             productVariantRepository.updateSLPBSP((long) variantId, -quantity);
+        }
+
+        // Gắn danh sách chi tiết vào savedOrder để template email có dữ liệu
+        if (savedOrder.getPhieuxuatList() != null) {
+            savedOrder.getPhieuxuatList().clear();
+            savedOrder.getPhieuxuatList().addAll(createdDetails);
         }
 
         syncProductQuantities(variantIds);
@@ -226,13 +254,13 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = false)
     public void handlePaymentCallback(String paymentMethod, String codeCart, boolean isSuccess) {
         handlePaymentCallback(paymentMethod, codeCart, isSuccess, Map.of());
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = false)
     public void handlePaymentCallback(String paymentMethod, String codeCart, boolean isSuccess,
             Map<String, ?> rawData) {
         PhieuXuatEntity order = phieuXuatRepository.findByCodeCart(codeCart)
@@ -337,7 +365,7 @@ public class PaymentServiceImpl implements PaymentService {
     private String buildPaymentGatewayUrl(String paymentMethod, PhieuXuatEntity order) {
         return switch (paymentMethod.toUpperCase()) {
             case "VNPAY" -> vnPayService.createPaymentUrl(order, "127.0.0.1");
-            case "MOMO", "MOMO_ATM", "MOMO_VISA", "MOMO_CC" -> momoService.createPaymentUrl(order, "captureWallet"); 
+            case "MOMO", "MOMO_ATM", "MOMO_VISA", "MOMO_CC" -> momoService.createPaymentUrl(order, "captureWallet");
             default -> throw new IllegalArgumentException("Phương thức thanh toán chưa hỗ trợ: " + paymentMethod);
         };
     }

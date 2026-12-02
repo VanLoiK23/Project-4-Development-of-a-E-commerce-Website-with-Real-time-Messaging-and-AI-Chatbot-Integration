@@ -32,6 +32,8 @@ export interface CheckoutOrderSummaryProps {
   finalTotal: number;
   paymentMethod: PaymentMethod;
   isSubmitting: boolean;
+  isDirect?: boolean;
+  backHref?: string;
   onSelectDiscount: (discount: DiscountItem | null) => void;
   onSelectPaymentMethod: (method: PaymentMethod) => void;
   onSubmit: () => void;
@@ -81,6 +83,8 @@ export function CheckoutOrderSummary({
   finalTotal,
   paymentMethod,
   isSubmitting,
+  isDirect = false,
+  backHref = "/products",
   onSelectDiscount,
   onSelectPaymentMethod,
   onSubmit,
@@ -105,10 +109,10 @@ export function CheckoutOrderSummary({
           Đơn hàng của bạn
         </h2>
         <Link
-          href="/cart"
+          href={isDirect ? backHref : "/cart"}
           className="text-xs font-medium text-tech hover:underline"
         >
-          Sửa giỏ hàng
+          {isDirect ? "Đổi sản phẩm" : "Sửa giỏ hàng"}
         </Link>
       </div>
 

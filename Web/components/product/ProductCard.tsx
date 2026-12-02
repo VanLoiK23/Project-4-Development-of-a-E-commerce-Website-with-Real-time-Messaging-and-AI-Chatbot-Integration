@@ -24,6 +24,7 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { saveBuyNowItem } from "@/lib/checkout-storage";
 
 export interface ProductCardProps {
   product: Product;
@@ -148,24 +149,38 @@ export function ProductCard({
     }
   };
 
-  const handleBuyNow = async (e: React.MouseEvent) => {
+  const handleBuyNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (!auth.isAuthenticated) {
-      router.push("/login");
+      router.push(`/login?redirect=/products/${product.slug}`);
       return;
     }
 
+    if (!selectedVariant.inStock) return;
+
     const variantId = getSelectedVariantId();
-    setIsAdding(true);
-    try {
-      await addToCart(variantId, 1);
-      onBuyNow?.(product, selectedVariant, selectedColor);
-      router.push("/cart");
-    } finally {
-      setIsAdding(false);
-    }
+    const unitPrice = selectedVariant.price ?? product.price;
+    const itemImage =
+      product.image ||
+      "/images/placeholder-phone.webp";
+    const parsedProductId = Number(product.id);
+
+    saveBuyNowItem({
+      maPhienBanSp: variantId,
+      soluong: 1,
+      productId: Number.isFinite(parsedProductId) ? parsedProductId : undefined,
+      productName: product.name,
+      productSlug: product.slug,
+      image: itemImage,
+      price: unitPrice,
+      romLabel: selectedVariant.storageLabel,
+      colorName: selectedColor?.name,
+    });
+
+    onBuyNow?.(product, selectedVariant, selectedColor);
+    router.push("/checkout?mode=buy-now");
   };
 
   return (

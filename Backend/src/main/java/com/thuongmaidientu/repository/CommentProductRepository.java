@@ -2,6 +2,7 @@ package com.thuongmaidientu.repository;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -75,23 +76,23 @@ public interface CommentProductRepository extends JpaRepository<CommentProductEn
 			  )
 			ORDER BY c.ngay_danhgia DESC
 			""", countQuery = """
-						SELECT COUNT(*)
-						FROM comment_and_rate c
-						JOIN sanpham p ON p.masp = c.id_sp
-						WHERE p.alias = :alias
-						  AND c.is_valid = TRUE
-			              AND (:rating IS NULL OR ROUND(c.rate) = :rating)
-						  AND (
-						      :aspect IS NULL
-						      OR EXISTS (
-						          SELECT 1
-						          FROM jsonb_array_elements(
-						              COALESCE(c.absa_aspects, '[]'::jsonb)
-						          ) AS a
-						          WHERE a ->> 'a' = :aspect
-						      )
-						  )
-						""", nativeQuery = true)
+			SELECT COUNT(*)
+			FROM comment_and_rate c
+			JOIN sanpham p ON p.masp = c.id_sp
+			WHERE p.alias = :alias
+			  AND c.is_valid = TRUE
+			           AND (:rating IS NULL OR ROUND(c.rate) = :rating)
+			  AND (
+			      :aspect IS NULL
+			      OR EXISTS (
+			          SELECT 1
+			          FROM jsonb_array_elements(
+			              COALESCE(c.absa_aspects, '[]'::jsonb)
+			          ) AS a
+			          WHERE a ->> 'a' = :aspect
+			      )
+			  )
+			""", nativeQuery = true)
 	Page<CommentProductEntity> findByProductAliasAndFilters(
 			@Param("alias") String alias,
 			@Param("rating") Double rating,
@@ -108,4 +109,9 @@ public interface CommentProductRepository extends JpaRepository<CommentProductEn
 			              WHERE cm.id_sp = ?1 AND cm.order_id = ?2 AND cm.id_user = ?3
 			""", nativeQuery = true)
 	List<CommentProductEntity> findByProductIdAndOrderId(Integer masp, Integer orderId, Integer clientId);
+
+	Optional<CommentProductEntity> findByUser_MaKhachHangAndOrder_IdAndProduct_Id(
+			Integer khachHangId,
+			Integer phieuXuatId,
+			Integer productId);
 }
