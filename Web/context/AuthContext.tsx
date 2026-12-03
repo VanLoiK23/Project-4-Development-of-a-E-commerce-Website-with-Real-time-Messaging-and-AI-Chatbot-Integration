@@ -8,7 +8,8 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { getAccount, logout as apiLogout, removeAccessToken, toUser } from "@/api/auth";
+import { getAccount, logout as apiLogout, removeAccessToken, setAccessToken, toUser } from "@/api/auth";
+import { ACCESS_TOKEN_COOKIE_NAME, getStoredAccessToken } from "@/lib/auth-token";
 import type { User } from "@/types/auth";
 
 // ============================================================================
@@ -53,10 +54,8 @@ export function AuthWrapper({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const fetchAccount = async () => {
-      // Dùng cả 2 key để tương thích (Axios interceptor đọc "access_token")
-      const token =
-        localStorage.getItem("phone_shop_access_token") ||
-        localStorage.getItem("access_token");
+      // Dùng helper chung để đọc cả 2 key và đồng bộ cookie cho SSR/Proxy
+      const token = getStoredAccessToken();
 
       if (!token) {
         setIsAppLoading(false);
@@ -67,6 +66,10 @@ export function AuthWrapper({ children }: { children: ReactNode }) {
         const res = await getAccount();
 
         if (res.ok && res.data) {
+          const latestToken = getStoredAccessToken() || token;
+          if (!document.cookie.includes(`${ACCESS_TOKEN_COOKIE_NAME}=`)) {
+            setAccessToken(latestToken);
+          }
           const user = toUser(res.data);
           setAuth({ isAuthenticated: true, user });
         } else {

@@ -68,29 +68,32 @@ public class EmailServiceImpl implements EmailService {
 			MimeMessage message = mailSender.createMimeMessage();
 			MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-			helper.setTo(toEmail);
-			helper.setSubject("PhoneShop - Link reset your password");
+			String baseUrl = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+			String resetLink = baseUrl + "/reset-password/" + token;
 
-			String resetLink = url + "reset-password/" + token;
+			helper.setTo(toEmail);
+			helper.setSubject("PhoneShop - Đặt lại mật khẩu");
 
 			StringBuilder htmlContent = new StringBuilder();
 			htmlContent.append(
 					"<div style='font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #eef0fc; border-radius: 11px;'>")
-					.append("<h2 style='color: #5B5FC7;'>Project Management System - Reset Your Password</h2>")
-					.append("<p style='color: #666666; font-size: 13px; line-height: 1.6;'>We received a request to reset your password. Click the button below to change your password. This link is valid for 15 minutes.</p>")
-					.append("<div style='text-align: center; margin: 30px 0;'>").append("<a href='").append(resetLink)
-					.append("' style='background-color: #00C3FF; color: white; padding: 12px 30px; font-weight: bold; text-decoration: none; border-radius: 8px; display: inline-block;'>Reset Password</a>")
+					.append("<h2 style='color: #1e293b; margin-top: 0;'>PhoneShop - Đặt lại mật khẩu</h2>")
+					.append("<p style='color: #475569; font-size: 13px; line-height: 1.6;'>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Nhấn vào nút bên dưới để tiến hành đổi mật khẩu. Liên kết này có hiệu lực trong <strong>15 phút</strong>.</p>")
+					.append("<div style='text-align: center; margin: 28px 0;'>")
+					.append("<a href='").append(resetLink)
+					.append("' style='background-color: #0284c7; color: #ffffff; padding: 12px 28px; font-weight: bold; text-decoration: none; border-radius: 8px; display: inline-block;'>Đặt lại mật khẩu</a>")
 					.append("</div>")
-					.append("<p style='color: #999999; font-size: 11px;'>If you did not request a password reset, please ignore this email.</p>")
+					.append("<p style='color: #64748b; font-size: 12px; line-height: 1.5;'>Nếu nút không hoạt động, hãy sao chép và dán liên kết sau vào trình duyệt:<br><span style='word-break: break-all;'>")
+					.append(resetLink).append("</span></p>")
+					.append("<p style='color: #94a3b8; font-size: 11px; margin-top: 20px;'>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>")
 					.append("</div>");
 
 			helper.setText(htmlContent.toString(), true);
 
 			mailSender.send(message);
-
 			return true;
 		} catch (Exception e) {
-			e.printStackTrace();
+			log.error("Gửi email đặt lại mật khẩu thất bại tới {}: {}", toEmail, e.getMessage(), e);
 			return false;
 		}
 	}

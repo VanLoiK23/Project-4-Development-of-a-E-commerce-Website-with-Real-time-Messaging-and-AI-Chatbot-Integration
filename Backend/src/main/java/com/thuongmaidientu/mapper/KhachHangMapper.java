@@ -1,11 +1,15 @@
 package com.thuongmaidientu.mapper;
 
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 import com.thuongmaidientu.dto.KhachHangDTO;
 import com.thuongmaidientu.dto.request.KhachHangRequest;
 import com.thuongmaidientu.dto.request.RegisterRequest;
+import com.thuongmaidientu.dto.request.UserRequest;
 import com.thuongmaidientu.dto.response.KhachHangResponse;
 import com.thuongmaidientu.entity.KhachHangEntity;
 
@@ -39,6 +43,21 @@ public interface KhachHangMapper {
     @Mapping(target = "soDienThoai", source = "phone")
     @Mapping(target = "diaChi", ignore = true)
     KhachHangEntity toEntity(RegisterRequest request);
+
+    @Mapping(target = "hoTen", source = "name")
+    @Mapping(target = "gioiTinh", source = "gender")
+    @Mapping(target = "soDienThoai", source = "phone")
+    @Mapping(target = "diaChi", ignore = true)
+    KhachHangEntity toEntity(UserRequest request);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "maKhachHang", ignore = true)
+    @Mapping(target = "diaChi", ignore = true)
+    @Mapping(target = "trangThai", ignore = true)
+    @Mapping(target = "hoTen", source = "name")
+    @Mapping(target = "gioiTinh", source = "gender")
+    @Mapping(target = "soDienThoai", source = "phone")
+    void updateEntityFromRequest(UserRequest request, @MappingTarget KhachHangEntity target);
 
     default String buildFullName(RegisterRequest request) {
         if (request == null) {

@@ -8,6 +8,9 @@ const cleanBackendUrl = rawBackendUrl
   .replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    authInterrupts: true,
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { login } from "@/api/auth";
-import { getSafeRedirectUrl } from "@/lib/safe-redirect";
+import { getPostLoginRedirectUrl } from "@/lib/safe-redirect";
 import { validateEmail } from "@/lib/validation";
 import { useAuth } from "@/context/AuthContext";
 import type { AuthMode } from "@/types/auth";
@@ -77,8 +77,15 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
           isAuthenticated: true,
           user: res.data,
         });
-        const nextUrl = getSafeRedirectUrl(searchParams.get("next"), "/");
-        router.push(nextUrl);
+        const nextUrl = getPostLoginRedirectUrl(
+          res.data.role,
+          searchParams.get("next")
+        );
+        if (nextUrl === "/admin" || nextUrl.startsWith("/admin/")) {
+          window.location.assign(nextUrl);
+        } else {
+          router.push(nextUrl);
+        }
         return;
       }
 

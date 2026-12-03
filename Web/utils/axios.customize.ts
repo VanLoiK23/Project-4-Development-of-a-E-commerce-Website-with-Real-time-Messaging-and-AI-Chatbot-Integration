@@ -1,4 +1,9 @@
 import axios from "axios";
+import {
+  getStoredAccessToken,
+  removeStoredAccessToken,
+  setStoredAccessToken,
+} from "@/lib/auth-token";
 
 export function getApiBaseUrl(): string {
   const isServer = typeof window === "undefined";
@@ -37,7 +42,7 @@ instance.interceptors.request.use(
     });
 
     if (typeof window !== "undefined") {
-      const token = localStorage.getItem("access_token");
+      const token = getStoredAccessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -85,14 +90,14 @@ instance.interceptors.response.use(
         console.error("LOG Refresh result" + res.data?.accessToken);
 
         if (typeof window !== "undefined" && newAccessToken) {
-          localStorage.setItem("access_token", newAccessToken);
+          setStoredAccessToken(newAccessToken);
         }
 
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return instance(originalRequest);
       } catch (refreshError) {
         if (typeof window !== "undefined") {
-          localStorage.removeItem("access_token");
+          removeStoredAccessToken();
           if (window.location.pathname !== "/login") {
             window.location.href = "/login";
           }

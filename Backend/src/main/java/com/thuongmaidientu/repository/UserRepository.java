@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.thuongmaidientu.entity.UserEntity;
+import com.thuongmaidientu.statusEnum.AccountRole;
+import com.thuongmaidientu.statusEnum.AccountStatus;
 
 import jakarta.transaction.Transactional;
 
@@ -82,4 +84,29 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 	boolean existsByEmail(String email);
 
 	boolean existsByName(String name);
+
+	@Query("""
+			SELECT u FROM UserEntity u
+			WHERE  (:keyword IS NULL OR :keyword = '' OR
+			       LOWER(u.name)     LIKE LOWER(CONCAT('%', :keyword, '%')) OR
+			       LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
+			       LOWER(u.email)    LIKE LOWER(CONCAT('%', :keyword, '%')))
+			  AND (:status IS NULL OR u.status = :status)
+			  AND u.role   = 'CUSTOMER'
+			""")
+	Page<UserEntity> searchAccounts(
+			@Param("keyword") String keyword,
+			@Param("status") AccountStatus status,
+			Pageable pageable);
+
+	boolean existsByEmailAndIdNot(String email, Long id);
+
+	boolean existsByUsernameAndIdNot(String username, Long id);
+
+	long countByStatus(AccountStatus status);
+
+	@Modifying
+	@Transactional
+	@Query("UPDATE UserEntity u SET u.status = :status WHERE u.id = :id AND u.deletedAt IS NULL")
+	int setStatus(@Param("id") Long id, @Param("status") AccountStatus status);
 }
