@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.thuongmaidientu.service.CloudinaryService;
+import com.thuongmaidientu.service.CloudinaryImageDeletionException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +33,21 @@ public class CloudinaryServiceImpl implements CloudinaryService {
         } catch (IOException e) {
             e.printStackTrace();
             return null;
+        }
+    }
+
+    @Override
+    public void deleteFile(String publicId) {
+        try {
+            Map result = cloudinary.uploader().destroy(publicId,
+                    ObjectUtils.asMap("resource_type", "image", "invalidate", true));
+            Object status = result.get("result");
+            if (!"ok".equals(status) && !"not found".equals(status)) {
+                throw new CloudinaryImageDeletionException(
+                        "Cloudinary image deletion returned an unexpected result.");
+            }
+        } catch (IOException exception) {
+            throw new CloudinaryImageDeletionException("Cloudinary image deletion failed.", exception);
         }
     }
 
