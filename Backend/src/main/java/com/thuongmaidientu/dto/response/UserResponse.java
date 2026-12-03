@@ -1,5 +1,8 @@
 package com.thuongmaidientu.dto.response;
 
+import java.util.Date;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.thuongmaidientu.statusEnum.AccountRole;
 import com.thuongmaidientu.statusEnum.AccountStatus;
 
@@ -18,13 +21,18 @@ public class UserResponse {
     private String username;
     private String phone;
     private String email;
-    private java.util.Date ngaySinh;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yyyy", timezone = "Asia/Ho_Chi_Minh")
+    private Date ngaySinh;
     private String gender;
     private String password;
     private AccountRole role;
-    private java.util.Date timeCreateAcc;
-    private String resetTokenHash;
-    private java.util.Date resetTokenExpiresAt;
     private AccountStatus status;
-    private java.util.Date deletedAt;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yyyy HH:mm", timezone = "Asia/Ho_Chi_Minh")
+    private Date timeCreateAcc;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd/MM/yyyy HH:mm", timezone = "Asia/Ho_Chi_Minh")
+    private Date deletedAt;
+
+    private String resetTokenHash;
+    private Date resetTokenExpiresAt;
 }

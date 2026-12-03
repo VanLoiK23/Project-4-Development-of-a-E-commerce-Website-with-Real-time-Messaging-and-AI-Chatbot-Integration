@@ -73,7 +73,7 @@ export function ForgotPasswordForm() {
             khoản trên hệ thống, chúng tôi đã gửi một liên kết đặt lại mật khẩu.
           </p>
           <p className="text-xs text-ink-3">
-            Liên kết có hiệu lực trong vòng 30 phút.
+            Liên kết có hiệu lực trong vòng 15 phút.
           </p>
         </div>
 

@@ -17,7 +17,6 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 public class AccountResponse {
-
     private Long id;
     private String fullName;
     private String email;

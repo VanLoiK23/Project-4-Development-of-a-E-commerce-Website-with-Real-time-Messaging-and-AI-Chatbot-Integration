@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
@@ -16,7 +18,7 @@ interface ResetPasswordFormProps {
 /**
  * Client Component ResetPasswordForm.
  * Validates new password with live requirements checklist and password match.
- * Redirects to /login?reset=1 upon successful password update.
+ * Submits { token, password } to POST /api/auth/reset-password and redirects to /login?reset=1.
  */
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
@@ -26,6 +28,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [isTokenInvalid, setIsTokenInvalid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,6 +50,9 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
       if (!res.ok) {
         setServerError(res.error.message);
+        if (res.error.code === "TOKEN_INVALID") {
+          setIsTokenInvalid(true);
+        }
         return;
       }
 
@@ -57,6 +63,32 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       setIsLoading(false);
     }
   };
+
+  if (isTokenInvalid) {
+    return (
+      <div className="w-full space-y-5 text-center">
+        <Alert variant="danger">
+          {serverError ||
+            "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (hiệu lực tối đa 15 phút)."}
+        </Alert>
+
+        <div className="space-y-2.5 pt-1">
+          <Link href="/forgot-password" className="block w-full">
+            <Button variant="primary" className="w-full">
+              Yêu cầu liên kết mới
+            </Button>
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 text-xs text-ink font-medium underline hover:text-ink-2"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Quay lại trang Đăng nhập</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-4">
@@ -112,6 +144,16 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           Lưu mật khẩu mới
         </Button>
       </form>
+
+      <div className="text-center pt-2 text-sm text-ink-2">
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 text-xs text-ink font-medium underline hover:text-ink-2"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Quay lại trang Đăng nhập</span>
+        </Link>
+      </div>
     </div>
   );
 }

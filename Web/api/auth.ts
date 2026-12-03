@@ -1,6 +1,11 @@
 
 import axiosInstance from "@/utils/axios.customize";
 import {
+  getStoredAccessToken,
+  removeStoredAccessToken,
+  setStoredAccessToken,
+} from "@/lib/auth-token";
+import {
   AccountResponse,
   ApiResponse,
   AuthError,
@@ -31,8 +36,6 @@ import {
 // ============================================================================
 // 1. Constants & API Configuration
 // ============================================================================
-
-const ACCESS_TOKEN_KEY = "phone_shop_access_token";
 
 /** Chỉ dùng cho social login redirect URL */
 function getBaseUrl(): string {
@@ -133,42 +136,15 @@ async function fetchAuth<T>(
 // ============================================================================
 
 export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    return localStorage.getItem(ACCESS_TOKEN_KEY);
-  } catch {
-    return null;
-  }
+  return getStoredAccessToken();
 }
 
 export function setAccessToken(token: string): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    localStorage.setItem("access_token", token);
-
-    document.cookie = `access_token=${encodeURIComponent(
-      token
-    )}; path=/; max-age=86400; SameSite=Lax`;
-  } catch {
-    console.warn("Cannot save access token");
-  }
+  setStoredAccessToken(token);
 }
 
 export function removeAccessToken(): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem("access_token");
-
-    document.cookie =
-      "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
-  } catch {
-    console.warn("Cannot remove access token");
-  }
+  removeStoredAccessToken();
 }
 
 // ============================================================================
@@ -266,6 +242,11 @@ function toAuthError(error: unknown): AuthError {
       lower.includes("expired")
     ) {
       errorCode = "TOKEN_INVALID";
+      userMessage =
+        "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (hiệu lực tối đa 15 phút).";
+    } else if (lower.includes("not found")) {
+      errorCode = "USER_NOT_FOUND";
+      userMessage = "Không tìm thấy tài khoản nào phù hợp với yêu cầu này.";
     } else if (validationErrors) {
       errorCode = "VALIDATION_ERROR";
       const firstVal = Object.values(validationErrors)[0];
@@ -526,7 +507,7 @@ export async function resetPassword(
   params: ResetPasswordParams
 ): Promise<ApiResponse<{ success: boolean }>> {
   const payload: ResetPasswordRequest = {
-    token: params.token,
+    token: params.token.trim(),
     password: params.password,
   };
 
@@ -539,9 +520,20 @@ export async function resetPassword(
       }
     );
 
+    if (!data?.success) {
+      return {
+        ok: false,
+        error: {
+          code: "TOKEN_INVALID",
+          message:
+            "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (hiệu lực tối đa 15 phút).",
+        },
+      };
+    }
+
     return {
       ok: true,
-      data: { success: data.success },
+      data: { success: true },
     };
   } catch (error) {
     return { ok: false, error: toAuthError(error) };

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { exchangeGoogleLoginCode } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { getSafeRedirectUrl } from "@/lib/safe-redirect";
+import { getPostLoginRedirectUrl } from "@/lib/safe-redirect";
 
 function GoogleLoginCallbackContent() {
   const router = useRouter();
@@ -40,18 +40,20 @@ function GoogleLoginCallbackContent() {
 
       setAuth({ isAuthenticated: true, user: result.data });
 
-      let destination = "/";
+      let rawNext: string | null = null;
       try {
-        destination = getSafeRedirectUrl(
-          sessionStorage.getItem("google_login_next"),
-          "/"
-        );
+        rawNext = sessionStorage.getItem("google_login_next");
         sessionStorage.removeItem("google_login_next");
       } catch (storageError) {
         console.warn("Could not read the post-login destination:", storageError);
       }
 
-      router.replace(destination);
+      const destination = getPostLoginRedirectUrl(result.data.role, rawNext);
+      if (destination === "/admin" || destination.startsWith("/admin/")) {
+        window.location.replace(destination);
+      } else {
+        router.replace(destination);
+      }
     })();
   }, [code, error, router, setAuth]);
 
