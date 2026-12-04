@@ -6,23 +6,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.RamDTO;
-import com.thuongmaidientu.entity.CategoryEntity;
+import com.thuongmaidientu.dto.response.RamResponse;
 import com.thuongmaidientu.entity.RamEntity;
 import com.thuongmaidientu.repository.RamRepository;
 import com.thuongmaidientu.service.RamService;
 
-@Service
-public class RamServiceImpl implements RamService {
-	@Autowired
-	private RamMapper ramMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private RamRepository ramRepository;
+@Service
+@RequiredArgsConstructor 
+public class RamServiceImpl implements RamService {
+	private final RamMapper ramMapper;
+
+	private final RamRepository ramRepository;
 
 	@Override
 	public List<RamDTO> findAll(Pageable pageable) {
@@ -105,5 +105,10 @@ public class RamServiceImpl implements RamService {
 	public List<RamDTO> findTrash() {
 		List<RamEntity> entities = ramRepository.findByTrash("disable");
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+	}
+
+	@Override
+	public List<RamResponse> fetchRams() {
+		return ramRepository.findAll().stream().map(ramMapper::toResponse).toList();
 	}
 }

@@ -34,9 +34,6 @@ interface FormValues {
 
 type FormFieldKey = keyof FormValues;
 
-/**
- * Converts backend "dd/MM/yyyy" or ISO date string into HTML date input format "yyyy-MM-dd".
- */
 function toDateInputValue(rawDate?: string | null): string {
   if (!rawDate) return "";
   const trimmed = rawDate.trim();
@@ -183,9 +180,11 @@ function AdminAccountFormModalContent({
       errors.phone = "Số điện thoại phải đúng 10 chữ số (ví dụ: 0912345678)";
     }
 
-    const passwordErr = validatePassword(values.password);
-    if (passwordErr) {
-      errors.password = passwordErr;
+    if (!isEdit) {
+      const passwordErr = validatePassword(values.password);
+      if (passwordErr) {
+        errors.password = passwordErr;
+      }
     }
 
     setFieldErrors(errors);
@@ -207,7 +206,7 @@ function AdminAccountFormModalContent({
       phone: values.phone.trim() ? values.phone.trim() : null,
       ngaySinh: values.ngaySinh ? values.ngaySinh : null,
       gender: values.gender ? values.gender : null,
-      password: values.password,
+      password: values.password != null ? values.password : null,
     };
 
     setIsSubmitting(true);
@@ -404,17 +403,12 @@ function AdminAccountFormModalContent({
             id="account-form-password"
             name="password"
             label={isEdit ? "Mật khẩu mới" : "Mật khẩu"}
-            required
             value={values.password}
             onChange={(e) => updateField("password", e.target.value)}
             error={fieldErrors.password}
             disabled={isSubmitting}
             placeholder="Nhập tối thiểu 8 ký tự gồm chữ cái và chữ số"
-            hint={
-              isEdit
-                ? "Theo quy tắc xác thực của backend hiện tại, cần nhập mật khẩu mới (≥ 8 ký tự, gồm chữ và số) khi cập nhật tài khoản."
-                : "Mật khẩu phải có ít nhất 8 ký tự, chứa ít nhất một chữ cái và một chữ số."
-            }
+            hint={"Mật khẩu phải có ít nhất 8 ký tự, chứa ít nhất một chữ cái và một chữ số."}
           />
 
           {/* Footer Buttons */}

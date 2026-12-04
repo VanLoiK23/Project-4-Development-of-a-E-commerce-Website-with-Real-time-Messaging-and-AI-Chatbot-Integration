@@ -11,18 +11,20 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.ColorDTO;
+import com.thuongmaidientu.dto.response.ColorResponse;
 import com.thuongmaidientu.entity.CategoryEntity;
 import com.thuongmaidientu.entity.ColorEntity;
 import com.thuongmaidientu.repository.ColorRepository;
 import com.thuongmaidientu.service.ColorService;
 
-@Service
-public class ColorServiceImpl implements ColorService {
-	@Autowired
-	private ColorMapper mauSacMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private ColorRepository colorRepository;
+@Service
+@RequiredArgsConstructor 
+public class ColorServiceImpl implements ColorService {
+	private final ColorMapper mauSacMapper;
+
+	private final ColorRepository colorRepository;
 
 	@Override
 	public List<ColorDTO> findAll(Pageable pageable) {
@@ -103,5 +105,10 @@ public class ColorServiceImpl implements ColorService {
 	public List<ColorDTO> findTrash() {
 		List<ColorEntity> entities = colorRepository.findByTrash("disable");
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+	}
+
+	@Override
+	public List<ColorResponse> fetchColors() {
+		return colorRepository.findAll().stream().map(mauSacMapper::toResponse).toList();
 	}
 }

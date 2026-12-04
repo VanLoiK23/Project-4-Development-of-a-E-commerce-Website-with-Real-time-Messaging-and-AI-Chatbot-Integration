@@ -2,6 +2,8 @@ package com.thuongmaidientu.dto.request;
 
 import java.util.Date;
 
+import com.thuongmaidientu.dto.request.validation.OnCreate;
+import com.thuongmaidientu.dto.request.validation.OnUpdate;
 import com.thuongmaidientu.statusEnum.AccountRole;
 
 import jakarta.validation.constraints.Email;
@@ -39,8 +41,9 @@ public class UserRequest {
 
     private String gender;
 
-    @NotBlank(message = "Mật khẩu mới không được để trống")
-    @Size(min = 8, message = "Mật khẩu mới phải có ít nhất 8 ký tự")
-    @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*[0-9]).+$", message = "Mật khẩu mới phải chứa ít nhất một chữ cái và một chữ số")
+    @Size(min = 8, message = "Mật khẩu phải có ít nhất 8 ký tự", groups = { OnCreate.class, OnUpdate.class })
+    @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*[0-9]).+$", message = "Mật khẩu phải chứa ít nhất một chữ cái và một chữ số", groups = {
+            OnCreate.class, OnUpdate.class })
+    @NotBlank(message = "Mật khẩu không được để trống khi tạo tài khoản", groups = OnCreate.class)
     private String password;
 }

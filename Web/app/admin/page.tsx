@@ -45,7 +45,7 @@ const QUICK_MODULES = [
       "Theo dõi đơn hàng, xử lý trạng thái giao nhận và đối soát thanh toán.",
     href: "/admin/orders",
     icon: ShoppingCart,
-    status: "Khung chuẩn",
+    status: "Sẵn sàng",
   },
   {
     title: "Bình luận sản phẩm",

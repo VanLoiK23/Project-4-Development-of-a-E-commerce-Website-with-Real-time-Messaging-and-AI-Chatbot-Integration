@@ -7,6 +7,7 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.thuongmaidientu.dto.request.AccountFilter;
 import com.thuongmaidientu.dto.request.UserRequest;
+import com.thuongmaidientu.dto.request.validation.OnCreate;
+import com.thuongmaidientu.dto.request.validation.OnUpdate;
 import com.thuongmaidientu.dto.response.UserResponse;
 import com.thuongmaidientu.service.KhachHangService;
 
@@ -49,14 +52,14 @@ public class AccountController {
 
     @PostMapping
     public ResponseEntity<UserResponse> create(
-            @Valid @RequestBody UserRequest request) {
+            @Validated(OnCreate.class) @RequestBody UserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(accountService.createAccount(request));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody UserRequest request) {
+            @Validated(OnUpdate.class) @RequestBody UserRequest request) {
         return ResponseEntity.ok(accountService.updateAccount(id, request));
     }
 

@@ -11,18 +11,20 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.CategoryDTO;
+import com.thuongmaidientu.dto.response.CategoryResponse;
 import com.thuongmaidientu.entity.CategoryEntity;
 import com.thuongmaidientu.entity.ProductEntity;
 import com.thuongmaidientu.repository.CategoryRepository;
 import com.thuongmaidientu.service.CategoryService;
 
-@Service
-public class CategoryServiceImpl implements CategoryService {
-	@Autowired
-	private CategoryMapper categoryMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private CategoryRepository categoryRepository;
+@Service
+@RequiredArgsConstructor
+public class CategoryServiceImpl implements CategoryService {
+	private final CategoryMapper categoryMapper;
+
+	private final CategoryRepository categoryRepository;
 
 	@Override
 	public List<CategoryDTO> findAll(Pageable pageable) {
@@ -117,5 +119,10 @@ public class CategoryServiceImpl implements CategoryService {
 	public Integer getIdCategory(String name) {
 		List<CategoryEntity> categoryEntities = categoryRepository.findByTenThuongHieu(name);
 		return (categoryEntities != null) ? categoryEntities.get(0).getMaThuongHieu() : null;
+	}
+
+	@Override
+	public List<CategoryResponse> fetchCategories() {
+		return categoryRepository.findAll().stream().map(categoryMapper::toResponse).toList();
 	}
 }

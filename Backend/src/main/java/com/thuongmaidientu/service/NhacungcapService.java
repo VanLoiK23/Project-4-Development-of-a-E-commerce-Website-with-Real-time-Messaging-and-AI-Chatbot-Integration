@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.thuongmaidientu.dto.NhaCungCapDTO;
 import com.thuongmaidientu.dto.ProductDTO;
+import com.thuongmaidientu.dto.response.NhaCungCapResponse;
 
 public interface NhacungcapService {
 	List<NhaCungCapDTO> findAll(Pageable pageable);
@@ -30,4 +31,5 @@ public interface NhacungcapService {
 	
 	boolean checkNewValue(String value);
 
+	List<NhaCungCapResponse> fetchProviders();
 }

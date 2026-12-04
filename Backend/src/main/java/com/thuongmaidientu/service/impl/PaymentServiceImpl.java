@@ -299,6 +299,36 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    public void restoreStock(PhieuXuatEntity order) {
+        if (order.getStatusPayment() != null && order.getStatusPayment().equals(PaymentStatus.FAILED)) {
+            return;
+        }
+
+        List<CTPhieuXuat> details = ctPhieuXuatRepository.getListCTPX(order.getId());
+
+        List<Integer> variantIds = details.stream()
+                .map(CTPhieuXuat::getPhienBanSanPhamXuat)
+                .map(ProductVariantEntity::getMaPhienBanSP)
+                .toList();
+
+        for (CTPhieuXuat detail : details) {
+            int variantId = detail.getPhienBanSanPhamXuat().getMaPhienBanSP();
+            int qty = detail.getSoLuong();
+            productVariantRepository.updateSLPBSP((long) variantId, qty);
+            ctSanPhamRepository.updateCTSPForCancle(order.getId().intValue(), variantId);
+        }
+        syncProductQuantities(variantIds);
+
+        if (order.getDiscountCode() != null) {
+            discountRepository.findById(order.getDiscountCode()).ifPresent(d -> {
+                d.setNumberUsed(d.getNumberUsed() + 1);
+                discountRepository.saveAndFlush(d);
+            });
+        }
+    }
+
+    @Override
+    @Transactional
     public void cancelAndRestoreStock(PhieuXuatEntity order) {
         if (order.getStatusPayment() != null && order.getStatusPayment().equals(PaymentStatus.FAILED)) {
             return;

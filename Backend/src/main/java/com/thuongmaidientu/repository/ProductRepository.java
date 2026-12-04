@@ -18,7 +18,7 @@ import com.thuongmaidientu.entity.ProductEntity;
 
 import jakarta.transaction.Transactional;
 
-public interface ProductRepository extends JpaRepository<ProductEntity, Long>,JpaSpecificationExecutor<ProductEntity>	 {
+public interface ProductRepository extends JpaRepository<ProductEntity, Long>, JpaSpecificationExecutor<ProductEntity> {
 	Page<ProductEntity> findByTrash(String trash, Pageable pageable);
 
 	List<ProductEntity> findByTrash(String trash);
@@ -246,7 +246,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>,Jp
 			@Param("search") String search);
 
 	Optional<ProductEntity> findByAlias(String alias);
-	
+
 	List<ProductEntity> findByAliasIn(List<String> aliases);
 
 	@Query(value = """
@@ -255,7 +255,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>,Jp
 			WHERE version.maphienbansp=:maPB
 			""", nativeQuery = true)
 	List<ProductEntity> findProductByIdVersionProduct(@Param("maPB") Integer maPB);
-	
+
 	@Query(value = "SELECT sp.tensp, ram.kichthuocram, rom.kichthuocrom, color.tenmausac, sp.hinhanh,sp.masp,sp.sort_desc,pb.giaxuat,pb.price_sale "
 			+ "FROM sanpham as sp " + "LEFT JOIN phienbansanpham as pb ON pb.masp = sp.masp "
 			+ "LEFT JOIN dungluongram as ram ON pb.ram = ram.madungluongram "
@@ -263,4 +263,15 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>,Jp
 			+ "LEFT JOIN mausac as color ON pb.mausac = color.mamausac "
 			+ "WHERE pb.maphienbansp =:mapb", nativeQuery = true)
 	List<Object[]> findInfoProductForOrderInWeb(@Param("mapb") Integer maPhienBanSp);
+
+	//
+	boolean existsByAlias(String alias);
+
+	boolean existsByAliasAndIdNot(String alias, Integer id);
+
+	boolean existsByTenSanPhamIgnoreCaseAndIdNot(String tenSanPham, Integer id);
+
+	@Query("SELECT p FROM ProductEntity p LEFT JOIN FETCH p.thuongHieu LEFT JOIN FETCH p.xuatXu "
+			+ "LEFT JOIN FETCH p.khuVucKho WHERE p.id = :id")
+	Optional<ProductEntity> findDetailById(@Param("id") Integer id);
 }

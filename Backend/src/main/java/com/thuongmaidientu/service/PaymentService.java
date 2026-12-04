@@ -20,6 +20,8 @@ public interface PaymentService {
 
     void cancelAndRestoreStock(Integer orderId, String email);
 
+    void restoreStock(PhieuXuatEntity order);
+
     boolean expirePendingOrderById(Integer orderId, Date now);
 
     PhieuXuatResponse fetchOrder(String codeCart, String email, boolean isAdmin);
