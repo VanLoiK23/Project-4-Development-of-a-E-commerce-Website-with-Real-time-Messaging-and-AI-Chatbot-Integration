@@ -37,6 +37,7 @@ public abstract class ProductMapper {
     @Mapping(target = "xxID", ignore = true)
     @Mapping(target = "khoID", ignore = true)
     @Mapping(target = "thuonghieuID", ignore = true)
+    @Mapping(target = "collections", expression = "java(mapCollection(request.getCollection()))")
     public abstract ProductEntity toEntity(ProductRequest request);
 
     @Mapping(target = "xuatXuId", source = "xuatXu.maXuatXu")
@@ -528,4 +529,15 @@ public abstract class ProductMapper {
             target.put(key, val);
         }
     }
+
+    protected List<String> mapCollection(String collection) {
+    if (collection == null || collection.isBlank()) {
+        return java.util.List.of();
+    }
+    return java.util.Arrays.stream(collection.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .distinct()
+            .toList();
+}
 }

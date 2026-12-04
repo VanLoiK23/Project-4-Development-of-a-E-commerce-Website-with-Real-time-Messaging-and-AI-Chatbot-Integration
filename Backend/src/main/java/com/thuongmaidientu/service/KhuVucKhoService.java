@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import com.thuongmaidientu.dto.KhuVucKhoDTO;
 import com.thuongmaidientu.dto.ColorDTO;
 import com.thuongmaidientu.dto.ProductDTO;
+import com.thuongmaidientu.dto.response.KhuVucKhoResponse;
 
 public interface KhuVucKhoService {
 	List<KhuVucKhoDTO> findAll(Pageable pageable);
@@ -30,4 +31,6 @@ public interface KhuVucKhoService {
 	void delete(int id);
 	
 	boolean checkNewValue(String value);
+
+	List<KhuVucKhoResponse> fetchWareHouses();
 }

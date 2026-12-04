@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,7 +15,8 @@ import com.thuongmaidientu.entity.PhieuNhapEntity;
 
 import jakarta.transaction.Transactional;
 
-public interface PhieuNhapRepository extends JpaRepository<PhieuNhapEntity, Long> {
+public interface PhieuNhapRepository
+		extends JpaRepository<PhieuNhapEntity, Long>, JpaSpecificationExecutor<PhieuNhapEntity> {
 	List<PhieuNhapEntity> findBySave(String save);
 
 	Page<PhieuNhapEntity> findBySave(String trash, Pageable pageable);
@@ -35,8 +37,10 @@ public interface PhieuNhapRepository extends JpaRepository<PhieuNhapEntity, Long
 	@Query(value = "SELECT MONTH(p.thoigian), SUM(p.tongtien) FROM phieunhap p WHERE YEAR(p.thoigian) = YEAR(CURRENT_DATE) GROUP BY MONTH(p.thoigian)", nativeQuery = true)
 	List<Object[]> getTongPhieuNhapTheoThang();
 
-	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total " + "FROM phieunhap "
-			+ "WHERE EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) " + "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
+	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total "
+			+ "FROM phieunhap "
+			+ "WHERE EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
+			+ "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getPhieuNhapTheoQuy();
 
 	// Import Statistic
@@ -56,12 +60,17 @@ public interface PhieuNhapRepository extends JpaRepository<PhieuNhapEntity, Long
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 2 THEN 'Tuần 2'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 3 THEN 'Tuần 3'"
 			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 4 THEN 'Tuần 4'"
-			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'" + "    END AS week_of_month, "
-			+ "    SUM(tongtien) AS total " + "FROM phieunhap " + "WHERE  EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) " + "  AND EXTRACT(MONTH FROM thoigian) = EXTRACT(MONTH FROM CURRENT_DATE) "
-			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) " + "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
+			+ "        WHEN CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) = 5 THEN 'Tuần 5'"
+			+ "    END AS week_of_month, "
+			+ "    SUM(tongtien) AS total " + "FROM phieunhap "
+			+ "WHERE  EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
+			+ "  AND EXTRACT(MONTH FROM thoigian) = EXTRACT(MONTH FROM CURRENT_DATE) "
+			+ "GROUP BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER) "
+			+ "ORDER BY CAST(CEIL(EXTRACT(DAY FROM thoigian) / 7.0) AS INTEGER);", nativeQuery = true)
 	List<Object[]> getImportFinancingStatisticalFollowMonth();
 
-	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total " + "FROM phieunhap "
+	@Query(value = "SELECT CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER) AS quarter, SUM(tongtien) AS total "
+			+ "FROM phieunhap "
 			+ "WHERE  EXTRACT(YEAR FROM thoigian) = EXTRACT(YEAR FROM CURRENT_DATE) "
 			+ "GROUP BY CAST(EXTRACT(QUARTER FROM thoigian) AS INTEGER)", nativeQuery = true)
 	List<Object[]> getImportFinancingStatisticalFollowQuarter();

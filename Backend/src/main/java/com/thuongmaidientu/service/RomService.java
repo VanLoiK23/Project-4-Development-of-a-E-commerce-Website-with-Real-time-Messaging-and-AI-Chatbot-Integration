@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 import com.thuongmaidientu.dto.RomDTO;
+import com.thuongmaidientu.dto.response.RomResponse;
 
 public interface RomService {
 	List<RomDTO> findAll(Pageable pageable);
@@ -31,4 +32,5 @@ public interface RomService {
 	
 	boolean checkNewValue(Integer value);
 
+	List<RomResponse> fetchRoms();
 }

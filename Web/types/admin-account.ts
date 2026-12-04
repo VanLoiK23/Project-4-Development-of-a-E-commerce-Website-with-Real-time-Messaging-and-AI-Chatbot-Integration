@@ -1,13 +1,3 @@
-/**
- * TypeScript contracts for Admin Account / Customer management.
- * Synchronized with Backend:
- * - com.thuongmaidientu.api.admin.AccountController
- * - com.thuongmaidientu.dto.request.AccountFilter
- * - com.thuongmaidientu.dto.request.UserRequest
- * - com.thuongmaidientu.dto.response.UserResponse
- * - org.springframework.data.web.PagedModel
- */
-
 export type AdminAccountRole = "ADMIN" | "CUSTOMER";
 
 export type AdminAccountStatus = "ACTIVE" | "LOCKED";
@@ -20,14 +10,11 @@ export interface UserResponse {
   username: string;
   phone: string | null;
   email: string;
-  /** Formatted by backend Jackson as "dd/MM/yyyy" */
   ngaySinh: string | null;
   gender: string | null;
   role: AdminAccountRole;
   status: AdminAccountStatus;
-  /** Formatted by backend Jackson as "dd/MM/yyyy HH:mm" */
   timeCreateAcc: string | null;
-  /** Formatted by backend Jackson as "dd/MM/yyyy HH:mm" */
   deletedAt: string | null;
 }
 
@@ -45,10 +32,9 @@ export interface UserRequestPayload {
   username: string;
   email: string;
   phone?: string | null;
-  /** ISO date "yyyy-MM-dd" expected by Spring Date deserialization */
   ngaySinh?: string | null;
   gender?: string | null;
-  password: string;
+  password?: string | null;
 }
 
 export interface PagedModelMetadata {

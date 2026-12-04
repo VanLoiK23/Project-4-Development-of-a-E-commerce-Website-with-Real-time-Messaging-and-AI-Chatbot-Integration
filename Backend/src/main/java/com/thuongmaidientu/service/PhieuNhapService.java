@@ -3,9 +3,12 @@ package com.thuongmaidientu.service;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.thuongmaidientu.dto.PhieuNhapDTO;
+import com.thuongmaidientu.dto.request.ImportReceiptFilter;
+import com.thuongmaidientu.dto.response.PhieuNhapResponse;
 
 public interface PhieuNhapService {
 
@@ -28,5 +31,22 @@ public interface PhieuNhapService {
 	
 	List<String> getImportFinancingStatisticalByTimeFilter(String timeFilter);
 //	List<E>
+
+
+    //
+	 record WordFile(String fileName, byte[] content) {
+    }
+
+    Page<PhieuNhapResponse> getReceipts(ImportReceiptFilter filter);
+
+    Page<PhieuNhapResponse> getArchivedReceipts(ImportReceiptFilter filter);
+
+    PhieuNhapResponse getDetail(int id);
+
+    PhieuNhapResponse archive(int id);
+
+    PhieuNhapResponse restore(int id);
+
+    WordFile exportToWord(int id);
 
 }

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminOrdersView } from "@/components/admin/orders/AdminOrdersView";
 
-export const metadata: Metadata = { title: "Đơn hàng" };
+export const metadata: Metadata = {
+  title: "Quản lý đơn hàng",
+};
 
 export default function AdminOrdersPage() {
   return (
-    <AdminPlaceholderView
-      title="Đơn hàng"
-      groupName="Quản lý bán hàng"
-      description="Theo dõi đơn đặt hàng, xác nhận xử lý, cập nhật trạng thái giao hàng và hoàn/hủy đơn."
-      endpointHint="/api/admin/orders"
+    <AdminOrdersView
+      title="Quản lý đơn hàng"
+      subtitle="Theo dõi đơn đặt hàng, duyệt xử lý, cập nhật trạng thái giao vận, xử lý yêu cầu hủy, lưu trữ và xuất phiếu Word."
     />
   );
 }

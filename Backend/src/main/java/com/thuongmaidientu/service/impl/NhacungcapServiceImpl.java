@@ -12,32 +12,33 @@ import org.springframework.stereotype.Service;
 
 import com.thuongmaidientu.dto.NhaCungCapDTO;
 import com.thuongmaidientu.dto.ProductDTO;
+import com.thuongmaidientu.dto.response.NhaCungCapResponse;
 import com.thuongmaidientu.entity.NhaCungCapEntity;
 import com.thuongmaidientu.entity.ProductEntity;
 import com.thuongmaidientu.repository.NhacungcapRepository;
 import com.thuongmaidientu.service.NhacungcapService;
 
-@Service
-public class NhacungcapServiceImpl implements NhacungcapService {
-	@Autowired
-	private NhaCungCapMapper nhaCungCapMapper;
+import lombok.RequiredArgsConstructor;
 
-	@Autowired
-	private NhacungcapRepository nhacungcapRepository;
+@Service
+@RequiredArgsConstructor
+public class NhacungcapServiceImpl implements NhacungcapService {
+	private final NhaCungCapMapper nhaCungCapMapper;
+
+	private final NhacungcapRepository nhacungcapRepository;
 
 	@Override
 	public List<NhaCungCapDTO> findAll(Pageable pageable) {
 		List<NhaCungCapEntity> entities = nhacungcapRepository.findByTrash("active", pageable).getContent();
-	    return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
 
 	@Override
 	public List<NhaCungCapDTO> selectAll() {
 		List<NhaCungCapEntity> entities = nhacungcapRepository.findByTrash("active");
-	    return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
+		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
-	
-	
+
 	private NhaCungCapDTO convertToDTO(NhaCungCapEntity entity) {
 		NhaCungCapDTO dto = nhaCungCapMapper.toDTO(entity);
 		if (dto != null) {
@@ -45,16 +46,16 @@ public class NhacungcapServiceImpl implements NhacungcapService {
 		}
 		return dto;
 	}
-	
+
 	public NhaCungCapEntity convertToEntity(NhaCungCapDTO dto) {
 		return nhaCungCapMapper.toEntity(dto);
 	}
-	
+
 	@Override
 	public void updateStatus(int id, int status) {
 		nhacungcapRepository.updateStatusById(id, status);
 	}
-	
+
 	@Override
 	public void updateTrash(int id, String trash) {
 		nhacungcapRepository.updateTrashById(id, trash);
@@ -67,23 +68,23 @@ public class NhacungcapServiceImpl implements NhacungcapService {
 
 	@Override
 	public NhaCungCapDTO findById(int masp) {
-	    Optional<NhaCungCapEntity> entity = nhacungcapRepository.findById((long) masp);
-	    return entity.map(this::convertToDTO).orElse(null); 
+		Optional<NhaCungCapEntity> entity = nhacungcapRepository.findById((long) masp);
+		return entity.map(this::convertToDTO).orElse(null);
 	}
-	
+
 	@Override
 	public int getTotalItem() {
-		int numTotal=(int) nhacungcapRepository.count();
-		int numTrash=(int) nhacungcapRepository.countByTrash("disable");
-		
-		return (int) (numTotal-numTrash);
+		int numTotal = (int) nhacungcapRepository.count();
+		int numTrash = (int) nhacungcapRepository.countByTrash("disable");
+
+		return (int) (numTotal - numTrash);
 	}
 
 	@Override
 	public int getTotalItemTrash() {
 		return (int) nhacungcapRepository.countByTrash("disable");
 	}
-	
+
 	@Override
 	public List<NhaCungCapDTO> findTrash() {
 		List<NhaCungCapEntity> entities = nhacungcapRepository.findByTrash("disable");
@@ -100,5 +101,10 @@ public class NhacungcapServiceImpl implements NhacungcapService {
 	@Override
 	public boolean checkNewValue(String value) {
 		return nhacungcapRepository.existsByTenNhaCungCapAllIgnoreCase(value);
+	}
+
+	@Override
+	public List<NhaCungCapResponse> fetchProviders() {
+		return nhacungcapRepository.findAll().stream().map(nhaCungCapMapper::toResponse).toList();
 	}
 }

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminImportReceiptsView } from "@/components/admin/imports/AdminImportReceiptsView";
 
-export const metadata: Metadata = { title: "Phiếu nhập" };
+export const metadata: Metadata = {
+  title: "Quản lý phiếu nhập",
+};
 
 export default function AdminImportsPage() {
   return (
-    <AdminPlaceholderView
-      title="Phiếu nhập"
-      groupName="Quản lý cửa hàng"
-      description="Lập phiếu nhập kho, kiểm soát số lượng nhập và giá vốn sản phẩm."
-      endpointHint="/api/admin/phieunhap"
+    <AdminImportReceiptsView
+      title="Quản lý phiếu nhập"
+      subtitle="Tra cứu chứng từ nhập kho, xem chi tiết sản phẩm và mã IMEI, xuất phiếu Word và quản lý kho lưu trữ phiếu nhập."
     />
   );
 }

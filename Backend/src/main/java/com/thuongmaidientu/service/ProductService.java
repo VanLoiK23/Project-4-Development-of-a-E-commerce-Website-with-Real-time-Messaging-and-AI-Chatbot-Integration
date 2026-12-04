@@ -3,10 +3,16 @@ package com.thuongmaidientu.service;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+
+import com.thuongmaidientu.dto.request.ProductFilter;
 import com.thuongmaidientu.dto.request.ProductFilterRequest;
+import com.thuongmaidientu.dto.request.ProductImportRequest;
+import com.thuongmaidientu.dto.request.ProductRequest;
+import com.thuongmaidientu.dto.response.ProductImportResponse;
 import com.thuongmaidientu.dto.response.ProductResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.thuongmaidientu.dto.ProductDTO;
 import com.thuongmaidientu.dto.ThongKeSellingProductDTO;
@@ -81,9 +87,26 @@ public interface ProductService {
 
 	ProductDTO findInfoProductForOrderInWeb(Integer maPB);
 
+	//
 	Page<ProductResponse> getProductsPage(ProductFilterRequest filter);
 
 	List<ProductResponse> fetchProductForCompare(String slugs, List<Integer> variantIds);
 
 	ProductResponse findProductBySlug(String slug);
+
+	Page<ProductResponse> getProducts(ProductFilter filter);
+
+	ProductResponse getProductDetail(Integer id);
+
+	ProductResponse createProduct(ProductRequest request, List<MultipartFile> images, String actor);
+
+	ProductResponse updateProduct(Integer id, ProductRequest request, List<MultipartFile> images, String actor);
+
+	void updateStatus(Integer id, Integer status, String actor);
+
+	void softDelete(Integer id, String actor);
+
+	void restore(Integer id, String actor);
+
+	ProductImportResponse importProduct(ProductImportRequest request, String actorEmail);
 }
