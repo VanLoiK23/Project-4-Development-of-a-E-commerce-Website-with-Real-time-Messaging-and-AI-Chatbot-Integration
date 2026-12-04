@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   ChevronLeft,
@@ -20,6 +21,25 @@ import {
   type AdminResourceConfig,
   type AdminResourceField,
 } from "@/components/admin/admin-resource-config";
+
+const RichTextEditor = dynamic(() => import("react-quill-new"), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-[270px] rounded-md border border-line bg-canvas p-3 text-sm text-ink-2">
+      Đang tải trình soạn thảo...
+    </div>
+  ),
+});
+
+const RICH_TEXT_MODULES = {
+  toolbar: [
+    [{ header: [1, 2, 3, false] }],
+    ["bold", "italic", "underline", "strike"],
+    [{ list: "ordered" }, { list: "bullet" }],
+    ["blockquote", "link"],
+    ["clean"],
+  ],
+};
 
 interface PageMeta {
   number: number;
@@ -229,7 +249,10 @@ export function AdminResourceView({ config }: { config: AdminResourceConfig }) {
     const payload: Record<string, string | number> = {};
     for (const field of config.fields) {
       const value = form[field.key]?.trim() ?? "";
-      if (field.required && !value && !selectedFiles[field.key]) {
+      const hasRichTextContent = field.type === "richtext"
+        ? value.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/g, " ").trim().length > 0
+        : Boolean(value);
+      if (field.required && !hasRichTextContent && !selectedFiles[field.key]) {
         setFormError(`${field.label} không được để trống.`);
         setSaving(false);
         return;
@@ -516,7 +539,7 @@ export function AdminResourceView({ config }: { config: AdminResourceConfig }) {
               {formError && <Alert variant="danger">{formError}</Alert>}
               <div className="grid gap-4 sm:grid-cols-2">
                 {config.fields.map((field) => (
-                  <label key={field.key} className={`block space-y-1.5 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}>
+                  <label key={field.key} className={`block space-y-1.5 ${field.type === "textarea" || field.type === "richtext" ? "sm:col-span-2" : ""}`}>
                     <span className="text-sm font-medium text-ink">
                       {field.label}{field.required && <span className="text-danger"> *</span>}
                     </span>
@@ -530,6 +553,16 @@ export function AdminResourceView({ config }: { config: AdminResourceConfig }) {
                         placeholder={field.placeholder}
                         className="w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-brand"
                       />
+                    ) : field.type === "richtext" ? (
+                      <div className="admin-rich-text-editor overflow-hidden rounded-md border border-line bg-canvas">
+                        <RichTextEditor
+                          theme="snow"
+                          modules={RICH_TEXT_MODULES}
+                          value={form[field.key] ?? ""}
+                          onChange={(value) => setForm((current) => ({ ...current, [field.key]: value }))}
+                          placeholder="Nhập nội dung bài viết..."
+                        />
+                      </div>
                     ) : field.type === "category" ? (
                       <div className="space-y-2">
                         <select

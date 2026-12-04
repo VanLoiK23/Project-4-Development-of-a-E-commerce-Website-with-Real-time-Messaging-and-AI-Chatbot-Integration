@@ -3,12 +3,27 @@ const LEGACY_ACCESS_TOKEN_KEY = "access_token";
 export const ACCESS_TOKEN_COOKIE_NAME = "access_token";
 
 /**
- * Read access token from client storage.
+ * Read the access token used by both the browser API client and the server admin guard.
  */
 export function getStoredAccessToken(): string | null {
   if (typeof window === "undefined") return null;
 
   try {
+    const cookiePrefix = `${ACCESS_TOKEN_COOKIE_NAME}=`;
+    const cookie = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(cookiePrefix));
+    if (cookie) {
+      try {
+        const token = decodeURIComponent(cookie.slice(cookiePrefix.length));
+        if (token) return token;
+      } catch {
+        const token = cookie.slice(cookiePrefix.length);
+        if (token) return token;
+      }
+    }
+
     return (
       localStorage.getItem(ACCESS_TOKEN_KEY) ||
       localStorage.getItem(LEGACY_ACCESS_TOKEN_KEY)

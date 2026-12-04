@@ -1,7 +1,7 @@
 export interface AdminResourceField {
   key: string;
   label: string;
-  type?: "text" | "number" | "email" | "tel" | "url" | "date" | "textarea" | "image" | "category";
+  type?: "text" | "number" | "email" | "tel" | "url" | "date" | "textarea" | "richtext" | "image" | "category";
   required?: boolean;
   min?: number;
   maxLength?: number;
@@ -44,7 +44,7 @@ export const ADMIN_RESOURCE_CONFIGS: Record<string, AdminResourceConfig> = {
       },
       { key: "sortDesc", label: "Mô tả ngắn", type: "textarea", required: true },
       { key: "image", label: "Hình ảnh", type: "image", required: true },
-      { key: "details", label: "Nội dung", type: "textarea", required: true },
+      { key: "details", label: "Nội dung", type: "richtext", required: true },
     ],
     columns: [
       { key: "title", label: "Tiêu đề" },
