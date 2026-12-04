@@ -9,9 +9,9 @@ export function getApiBaseUrl(): string {
   const isServer = typeof window === "undefined";
   const rawUrl = isServer
     ? process.env.BACKEND_INTERNAL_URL ||
-    process.env.NEXT_PUBLIC_BACKEND_URL ||
-    "http://localhost:8080"
-    : process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
+      process.env.NEXT_PUBLIC_BACKEND_URL ||
+      "http://localhost:8080"
+    : window.location.origin;
 
   let cleaned = rawUrl.trim().replace(/\/+$/, "");
   if (!cleaned.endsWith("/api")) {

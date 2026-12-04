@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminResourceView } from "@/components/admin/AdminResourceView";
+import { ADMIN_RESOURCE_CONFIGS } from "@/components/admin/admin-resource-config";
 
 export const metadata: Metadata = { title: "Bài viết" };
 
 export default function AdminPostsPage() {
-  return (
-    <AdminPlaceholderView
-      title="Bài viết"
-      groupName="Quản lý cửa hàng"
-      description="Soạn thảo, chỉnh sửa và xuất bản bài viết tin tức công nghệ."
-      endpointHint="/api/admin/articles"
-    />
-  );
+  return <AdminResourceView config={ADMIN_RESOURCE_CONFIGS.articles} />;
 }

@@ -26,6 +26,10 @@ public interface ArticleRepository extends JpaRepository<ArticleEntity, Long> {
 
 	Optional<ArticleEntity> findBySlugAndStatusAndTrash(String slug, Integer status, String trash);
 
+	boolean existsBySlug(String slug);
+
+	boolean existsBySlugAndIdNot(String slug, Integer id);
+
 	Page<ArticleEntity> findByCategoryIgnoreCaseAndStatusAndTrash(String category, Integer status, String trash, Pageable pageable);
 
 	@Query("SELECT a FROM ArticleEntity a WHERE a.status = :status AND a.trash = :trash AND (LOWER(a.category) = LOWER(:category) OR LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(a.category, 'à','a'), 'á','a'), 'ả','a'), 'ã','a'), 'ạ','a'), 'ă','a'), 'ằ','a'), 'ắ','a'), 'ẳ','a'), 'ẵ','a'), 'ặ','a'), 'â','a'), 'ầ','a'), 'ấ','a'), 'ẩ','a'), 'ẫ','a'), 'ậ','a')) LIKE LOWER(CONCAT('%', :category, '%')))")

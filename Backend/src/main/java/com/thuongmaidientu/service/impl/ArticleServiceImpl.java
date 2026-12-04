@@ -4,6 +4,7 @@ import com.thuongmaidientu.mapper.ArticleMapper;
 
 import java.lang.reflect.Array;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import com.thuongmaidientu.dto.response.BlogCategoryResponse;
 import com.thuongmaidientu.exception.ResourceNotFoundException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.util.regex.Pattern;
@@ -46,7 +48,14 @@ public class ArticleServiceImpl implements ArticleService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<ArticleDTO> selectAll() {
+		List<ArticleEntity> entities = articleRepository.findByTrash("active");
+		return entities.stream().map(this::convertToDTOWithComments).collect(Collectors.toList());
+	}
+
+	@Override
+	public List<ArticleDTO> selectAllForAdmin() {
 		List<ArticleEntity> entities = articleRepository.findByTrash("active");
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
 	}
@@ -57,7 +66,13 @@ public class ArticleServiceImpl implements ArticleService {
 			return null;
 		}
 		dto.setNum_trash(getTotalItemTrash());
-		if (entity.getListComment() != null) {
+		dto.setListComment(Collections.emptyList());
+		return dto;
+	}
+
+	private ArticleDTO convertToDTOWithComments(ArticleEntity entity) {
+		ArticleDTO dto = convertToDTO(entity);
+		if (dto != null && entity.getListComment() != null) {
 			dto.setListComment(
 					entity.getListComment().stream().map(commentArticleService::convertToDTO)
 							.collect(Collectors.toList()));
@@ -73,7 +88,37 @@ public class ArticleServiceImpl implements ArticleService {
 		if (entity.getCreateAt() == null) {
 			entity.setCreateAt(new Date());
 		}
+		ArticleEntity existing = entity.getId() == null
+				? null
+				: articleRepository.findById(entity.getId().longValue()).orElse(null);
+		if (existing != null && entity.getTitle() != null
+				&& entity.getTitle().equalsIgnoreCase(existing.getTitle())
+				&& existing.getSlug() != null && !existing.getSlug().isBlank()) {
+			entity.setSlug(existing.getSlug());
+		} else {
+			entity.setSlug(createUniqueSlug(entity.getTitle(), entity.getId()));
+		}
 		return entity;
+	}
+
+	private String createUniqueSlug(String title, Integer articleId) {
+		String baseSlug = toSlug(title);
+		if (baseSlug.isBlank()) {
+			baseSlug = "bai-viet";
+		}
+		if (baseSlug.length() > 240) {
+			baseSlug = baseSlug.substring(0, 240);
+		}
+		String slug = baseSlug;
+		int suffix = 2;
+		while (articleId == null
+				? articleRepository.existsBySlug(slug)
+				: articleRepository.existsBySlugAndIdNot(slug, articleId)) {
+			String suffixText = "-" + suffix++;
+			slug = baseSlug.substring(0, Math.min(baseSlug.length(), 255 - suffixText.length()))
+					+ suffixText;
+		}
+		return slug;
 	}
 
 	@Override
@@ -92,10 +137,11 @@ public class ArticleServiceImpl implements ArticleService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public ArticleDTO findById(int masp) {
 
 		Optional<ArticleEntity> entity = articleRepository.findById((long) masp);
-		return entity.map(this::convertToDTO).orElse(null);
+		return entity.map(this::convertToDTOWithComments).orElse(null);
 	}
 
 	@Override

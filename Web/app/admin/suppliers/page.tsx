@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminResourceView } from "@/components/admin/AdminResourceView";
+import { ADMIN_RESOURCE_CONFIGS } from "@/components/admin/admin-resource-config";
 
 export const metadata: Metadata = { title: "Nhà cung cấp" };
 
 export default function AdminSuppliersPage() {
-  return (
-    <AdminPlaceholderView
-      title="Nhà cung cấp"
-      groupName="Quản lý cửa hàng"
-      description="Quản lý thông tin đối tác, đầu mối liên hệ và lịch sử cung cấp hàng hóa."
-      endpointHint="/api/admin/suppliers"
-    />
-  );
+  return <AdminResourceView config={ADMIN_RESOURCE_CONFIGS.suppliers} />;
 }

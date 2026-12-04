@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminResourceView } from "@/components/admin/AdminResourceView";
+import { ADMIN_RESOURCE_CONFIGS } from "@/components/admin/admin-resource-config";
 
 export const metadata: Metadata = { title: "Slide" };
 
 export default function AdminSlidesPage() {
-  return (
-    <AdminPlaceholderView
-      title="Slide"
-      groupName="Quản lý cửa hàng"
-      description="Quản lý danh sách banner quảng cáo và trình chiếu trang chủ."
-      endpointHint="/api/admin/slides"
-    />
-  );
+  return <AdminResourceView config={ADMIN_RESOURCE_CONFIGS.slides} />;
 }

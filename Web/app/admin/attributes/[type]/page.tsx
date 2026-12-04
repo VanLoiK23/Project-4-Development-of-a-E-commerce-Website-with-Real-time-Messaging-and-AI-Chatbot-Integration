@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminResourceView } from "@/components/admin/AdminResourceView";
+import { ADMIN_RESOURCE_CONFIGS } from "@/components/admin/admin-resource-config";
 
 const ATTRIBUTE_TYPES: Record<
   string,
@@ -58,11 +59,11 @@ export default async function AdminAttributeTypePage({
   }
 
   return (
-    <AdminPlaceholderView
-      title={meta.title}
-      groupName="Thuộc tính sản phẩm"
-      description={meta.description}
-      endpointHint={meta.endpointHint}
+    <AdminResourceView
+      config={{
+        ...ADMIN_RESOURCE_CONFIGS[type],
+        title: meta.title,
+      }}
     />
   );
 }
