@@ -313,6 +313,7 @@ public class ProductServiceImpl implements ProductService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<ProductDTO> findByKho(Integer makv) {
 		List<ProductEntity> entities = productRepository.getListSPFromKho(makv);
 		return entities.stream().map(this::convertToDTO).collect(Collectors.toList());

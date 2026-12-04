@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.thuongmaidientu.dto.KhuVucKhoDTO;
 import com.thuongmaidientu.dto.ProductDTO;
@@ -32,6 +33,7 @@ public class KhuVucKhoServiceImpl implements KhuVucKhoService {
 	private final ProductServiceImpl productService;
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<KhuVucKhoDTO> findAll(Pageable pageable) {
 		List<KhuVucKhoEntity> entities = khuVucKhoRepository.findByTrash("active", pageable).getContent();
 	    List<KhuVucKhoDTO> result = new ArrayList<>();
@@ -49,6 +51,7 @@ public class KhuVucKhoServiceImpl implements KhuVucKhoService {
 	}
 	
 	@Override
+	@Transactional(readOnly = true)
 	public List<KhuVucKhoDTO> selectAll() {
 		List<KhuVucKhoEntity> entities = khuVucKhoRepository.findByTrash("active");
 	    return entities.stream().map(this::convertToDTO).collect(Collectors.toList());
