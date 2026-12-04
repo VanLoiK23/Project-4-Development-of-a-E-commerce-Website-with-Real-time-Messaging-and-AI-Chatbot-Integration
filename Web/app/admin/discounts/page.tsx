@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { AdminPlaceholderView } from "@/components/admin/AdminPlaceholderView";
+import { AdminResourceView } from "@/components/admin/AdminResourceView";
+import { ADMIN_RESOURCE_CONFIGS } from "@/components/admin/admin-resource-config";
 
 export const metadata: Metadata = { title: "Mã giảm giá" };
 
 export default function AdminDiscountsPage() {
-  return (
-    <AdminPlaceholderView
-      title="Mã giảm giá"
-      groupName="Quản lý bán hàng"
-      description="Thiết lập mã khuyến mãi, điều kiện áp dụng, giới hạn lượt dùng và thời gian hiệu lực."
-      endpointHint="/api/admin/discounts"
-    />
-  );
+  return <AdminResourceView config={ADMIN_RESOURCE_CONFIGS.discounts} />;
 }

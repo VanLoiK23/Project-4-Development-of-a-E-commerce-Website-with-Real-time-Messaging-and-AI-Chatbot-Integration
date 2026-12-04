@@ -14,6 +14,8 @@ public interface ArticleService {
 	List<ArticleDTO> findAll(Pageable pageable);
 
 	List<ArticleDTO> selectAll();
+
+	List<ArticleDTO> selectAllForAdmin();
 	
 	ArticleDTO findById(int id);
 	

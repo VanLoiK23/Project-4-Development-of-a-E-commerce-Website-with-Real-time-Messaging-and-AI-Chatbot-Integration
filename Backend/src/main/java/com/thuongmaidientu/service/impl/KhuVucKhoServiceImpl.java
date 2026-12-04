@@ -64,7 +64,11 @@ public class KhuVucKhoServiceImpl implements KhuVucKhoService {
 	}
 	
 	public KhuVucKhoEntity convertToEntity(KhuVucKhoDTO dto) {
-		return khuVucKhoMapper.toEntity(dto);
+		KhuVucKhoEntity entity = khuVucKhoMapper.toEntity(dto);
+		if (entity != null && entity.getGhiChu() == null) {
+			entity.setGhiChu("");
+		}
+		return entity;
 	}
 	
 	@Override
