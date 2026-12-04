@@ -13,6 +13,7 @@ import {
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { BlogCard } from "@/components/blog/BlogCard";
+import { ArticleComments } from "@/components/blog/ArticleComments";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getBlogPostBySlug, getBlogPosts } from "@/api/blog";
 import { formatDate } from "@/lib/formatters";
@@ -196,6 +197,10 @@ async function BlogPostContent({ params }: BlogPostPageProps) {
             </Link>
           </div>
         </div>
+      </Container>
+
+      <Container size="lg">
+        <ArticleComments slug={post.slug} />
       </Container>
 
       {/* Related Posts Section */}

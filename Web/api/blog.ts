@@ -8,6 +8,33 @@ export interface GetBlogPostsParams {
   pageSize?: number;
 }
 
+export interface BlogArticleComment {
+  id: number;
+  content: string;
+  rating?: number;
+  nameClient?: string;
+  ngayDanhGia?: string;
+  ngayDanhGiaString?: string;
+  feedback?: number;
+  contentFeedback?: string;
+  ngayPhanHoiString?: string;
+}
+
+function getErrorMessage(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+
+  if ("response" in error && typeof error.response === "object" && error.response !== null
+    && "data" in error.response) {
+    const responseMessage = getErrorMessage(error.response.data);
+    if (responseMessage) return responseMessage;
+  }
+  if ("backendError" in error) {
+    const backendMessage = getErrorMessage(error.backendError);
+    if (backendMessage) return backendMessage;
+  }
+  return "message" in error && typeof error.message === "string" ? error.message : undefined;
+}
+
 interface SpringPageResponse<T> {
   content: T[];
   totalElements: number;
@@ -201,5 +228,33 @@ export async function getBlogCategories(): Promise<
   } catch (err) {
     console.error("Error in getBlogCategories:", err);
     return { ok: false, error: "Không thể tải danh mục bài viết." };
+  }
+}
+
+export async function getArticleComments(
+  slug: string
+): Promise<{ ok: true; data: BlogArticleComment[] } | { ok: false; error: string }> {
+  try {
+    const res = await axiosInstance.get<BlogArticleComment[]>(`articles/${encodeURIComponent(slug)}/comments`);
+    return { ok: true, data: Array.isArray(res.data) ? res.data : [] };
+  } catch {
+    return { ok: false, error: "Không thể tải bình luận của bài viết." };
+  }
+}
+
+export async function addArticleComment(
+  slug: string,
+  content: string,
+  rating: number
+): Promise<{ ok: true; data: BlogArticleComment } | { ok: false; error: string }> {
+  try {
+    const res = await axiosInstance.post<BlogArticleComment>(
+      `articles/${encodeURIComponent(slug)}/comments`,
+      { content, rating }
+    );
+    return { ok: true, data: res.data };
+  } catch (err: unknown) {
+    const message = getErrorMessage(err) || "Không thể gửi bình luận. Vui lòng thử lại.";
+    return { ok: false, error: message };
   }
 }

@@ -40,15 +40,15 @@ public interface CommentArticleRepository extends JpaRepository<CommentArticleEn
 
 	@Modifying
 	@Transactional
-	@Query(value = "UPDATE commentcomm_for_articles p SET p.feedback = :feeback,p.content_feedback = :feeback_content,p.nhanvien = :nhanvien,p.ngayphanhoi = :ngayphanhoi WHERE p.id = :id", nativeQuery = true)
-	int updateFeeback(@Param("id") int id, @Param("feeback") Integer feeback,
-			@Param("feeback_content") String feeback_content, @Param("nhanvien") String nhanvien,
-			@Param("ngayphanhoi") Date ngayphanhoi);
+	@Query(value = "UPDATE commentcomm_for_articles SET feedback = :feedback, content_feedback = :feedbackContent, nhanvien = :employee, ngayphanhoi = :replyDate WHERE id = :id", nativeQuery = true)
+	int updateFeeback(@Param("id") int id, @Param("feedback") Integer feedback,
+			@Param("feedbackContent") String feedbackContent, @Param("employee") String employee,
+			@Param("replyDate") Date replyDate);
 
 	@Modifying
 	@Transactional
-	@Query(value = "UPDATE commentcomm_for_articles p SET p.content = :content,p.rating = :rate  WHERE p.id = :id", nativeQuery = true)
-	int updateReview(@Param("id") int id, @Param("content") String content, @Param("rate") Double rate);
+	@Query(value = "UPDATE commentcomm_for_articles SET content = :content, rating = :rating WHERE id = :id", nativeQuery = true)
+	int updateReview(@Param("id") int id, @Param("content") String content, @Param("rating") Double rating);
 
 	List<CommentArticleEntity> findByArticle(ArticleEntity article);
 

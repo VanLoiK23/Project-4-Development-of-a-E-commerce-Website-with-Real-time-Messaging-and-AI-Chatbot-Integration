@@ -100,3 +100,23 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-sans);
 }
+
+.admin-rich-text-editor .ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.admin-rich-text-editor .ql-container.ql-snow {
+  border: 0;
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-rich-text-editor .ql-editor {
+  min-height: 220px;
+}
+
+.admin-rich-text-editor .ql-editor.ql-blank::before {
+  color: var(--color-text-subtle);
+  font-style: normal;
+}
