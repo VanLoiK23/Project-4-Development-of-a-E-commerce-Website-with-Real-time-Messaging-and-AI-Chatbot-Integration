@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Foundation Colors */
+  --color-bg-base: #F3F4F6;
+  --color-surface-base: #FFFFFF;
+  --color-surface-subtle: #EAECEF;
+  --color-border-default: #D8DCE2;
+
+  /* Brand & Accent */
+  --color-brand-primary: #1E1E24;
+  --color-brand-hover: #32323C;
+  --color-brand-accent: #C26D0A;
+  --color-brand-accent-soft: #FDECC8;
+  --color-brand-accent-hover: #D97706;
+  --color-brand-accent-text: #7C3A06;
+
+  /* Typography Colors */
+  --color-text-primary: #1E1E24;
+  --color-text-secondary: #5A5D68;
+  --color-text-muted: #8E9099;
+  --color-text-subtle: #6B6E78;
+  --color-text-inverse: #FFFFFF;
+
+  /* ABSA Sentiment Colors */
+  --color-absa-pos: #15803D;
+  --color-absa-pos-soft: #DCFCE7;
+  --color-absa-neu: #0369A1;
+  --color-absa-neu-soft: #E0F2FE;
+  --color-absa-neg: #B91C1C;
+  --color-absa-neg-soft: #FEE2E2;
+
+  /* General UI Feedback */
+  --color-ui-success: #15803D;
+  --color-ui-success-soft: #DCFCE7;
+  --color-ui-error: #B91C1C;
+  --color-ui-error-soft: #FEE2E2;
+  --color-ui-warning: #B45309;
+  --color-ui-warning-soft: #FFEDD5;
+  --color-ui-info: #0369A1;
+  --color-ui-info-soft: #E0F2FE;
+  --color-ui-sale: #BE123C;
+  --color-ui-sale-soft: #FFE4E6;
+
+  /* Checkout Tech Accent & Transactional Status */
+  --color-tech-accent: #0284C7;
+  --color-tech-accent-hover: #0EA5E9;
+  --color-tech-accent-soft: #E0F2FE;
+  --color-checkout-success: #059669;
+  --color-checkout-success-soft: #ECFDF5;
+  --color-checkout-error: #DC2626;
+  --color-checkout-error-soft: #FEF2F2;
+
+  /* Focus */
+  --color-focus-ring: #1E1E24;
+  --color-focus-ring-inverse: #FFFFFF;
+}
