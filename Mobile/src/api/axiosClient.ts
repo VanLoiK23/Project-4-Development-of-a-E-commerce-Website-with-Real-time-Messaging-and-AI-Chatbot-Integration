@@ -9,7 +9,7 @@ import {
   setStoredAccessToken,
 } from "@/lib/auth-token";
 
-const DEFAULT_LAN_API_URL = "http://192.168.1.73:8080";
+const DEFAULT_LAN_API_URL = "http://192.168.1.81:8080";
 
 export type UnauthorizedHandler = () => void | Promise<void>;
 
@@ -50,6 +50,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 
 const axiosClient = axios.create({
   baseURL: getApiBaseUrl(),
+  timeout: 10000,
   headers: {
     "Content-Type": "application/json",
   },

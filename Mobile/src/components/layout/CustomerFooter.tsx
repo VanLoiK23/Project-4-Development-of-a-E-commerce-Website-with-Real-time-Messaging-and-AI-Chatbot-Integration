@@ -24,7 +24,7 @@ export function CustomerFooter() {
           <Smartphone size={18} color="#FFFFFF" strokeWidth={2} />
         </View>
         <Text className="text-base font-bold tracking-tight text-ink-inverse">
-          HVL <Text className="font-extrabold text-ai-soft">Shop</Text>
+          Phone <Text className="font-extrabold text-ai-soft">Store</Text>
         </Text>
       </View>
 
