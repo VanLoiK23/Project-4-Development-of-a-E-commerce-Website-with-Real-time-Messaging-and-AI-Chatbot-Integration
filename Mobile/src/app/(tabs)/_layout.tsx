@@ -1,5 +1,5 @@
 import React from "react";
-import { Tabs } from "expo-router";
+import { View, Platform, type ColorValue } from "react-native"; import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Home,
@@ -9,6 +9,59 @@ import {
   User,
 } from "lucide-react-native";
 import { CustomerHeader } from "@/components/layout";
+
+interface TabIconProps {
+  focused: boolean;
+  color: ColorValue | null;
+  size: number;
+  IconComponent: React.ComponentType<{
+    size?: number;
+    color?: ColorValue;
+    strokeWidth?: number;
+  }>;
+}
+
+function ActiveCircleTabIcon({
+  focused,
+  color,
+  size,
+  IconComponent,
+}: TabIconProps) {
+  return (
+    <View
+      style={[
+        {
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        focused && {
+          backgroundColor: "#1E1E24",
+          transform: [{ translateY: -8 }],
+          ...Platform.select({
+            ios: {
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.18,
+              shadowRadius: 6,
+            },
+            android: {
+              elevation: 6,
+            },
+          }),
+        },
+      ]}
+    >
+      <IconComponent
+        size={focused ? size + 1 : size}
+        color={focused ? "#FFFFFF" : color}
+        strokeWidth={focused ? 2.4 : 2}
+      />
+    </View>
+  );
+}
 
 export default function CustomerTabsLayout() {
   const insets = useSafeAreaInsets();
@@ -23,13 +76,15 @@ export default function CustomerTabsLayout() {
           backgroundColor: "#FFFFFF",
           borderTopColor: "#D8DCE2",
           borderTopWidth: 1,
-          height: 58 + insets.bottom,
+          height: 64 + insets.bottom,
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 8),
+          overflow: "visible",
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: "600",
+          marginTop: 2,
         },
       }}
     >
@@ -37,8 +92,13 @@ export default function CustomerTabsLayout() {
         name="index"
         options={{
           title: "Trang chủ",
-          tabBarIcon: ({ color, size }) => (
-            <Home size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ focused, color, size }) => (
+            <ActiveCircleTabIcon
+              focused={focused}
+              color={color}
+              size={size}
+              IconComponent={Home}
+            />
           ),
         }}
       />
@@ -46,8 +106,13 @@ export default function CustomerTabsLayout() {
         name="products"
         options={{
           title: "Sản phẩm",
-          tabBarIcon: ({ color, size }) => (
-            <Smartphone size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ focused, color, size }) => (
+            <ActiveCircleTabIcon
+              focused={focused}
+              color={color}
+              size={size}
+              IconComponent={Smartphone}
+            />
           ),
         }}
       />
@@ -55,8 +120,13 @@ export default function CustomerTabsLayout() {
         name="cart"
         options={{
           title: "Giỏ hàng",
-          tabBarIcon: ({ color, size }) => (
-            <ShoppingCart size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ focused, color, size }) => (
+            <ActiveCircleTabIcon
+              focused={focused}
+              color={color}
+              size={size}
+              IconComponent={ShoppingCart}
+            />
           ),
         }}
       />
@@ -64,8 +134,13 @@ export default function CustomerTabsLayout() {
         name="chat"
         options={{
           title: "Trợ lý AI",
-          tabBarIcon: ({ color, size }) => (
-            <MessageSquare size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ focused, color, size }) => (
+            <ActiveCircleTabIcon
+              focused={focused}
+              color={color}
+              size={size}
+              IconComponent={MessageSquare}
+            />
           ),
         }}
       />
@@ -73,8 +148,13 @@ export default function CustomerTabsLayout() {
         name="profile"
         options={{
           title: "Tài khoản",
-          tabBarIcon: ({ color, size }) => (
-            <User size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ focused, color, size }) => (
+            <ActiveCircleTabIcon
+              focused={focused}
+              color={color}
+              size={size}
+              IconComponent={User}
+            />
           ),
         }}
       />
