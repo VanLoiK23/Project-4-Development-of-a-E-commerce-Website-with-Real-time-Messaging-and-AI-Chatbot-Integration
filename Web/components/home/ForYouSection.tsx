@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { Recommendation } from "@/types/home";
+import { fetchPersonalizedRecommendations } from "@/api/recommendation";
+import { useAuth } from "@/context/AuthContext";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ReasonChip } from "@/components/recommendation/ReasonChip";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -18,11 +20,6 @@ export interface ForYouSectionProps {
   className?: string;
 }
 
-/**
- * RecommendationRail ("Dành cho bạn") conforming to component-guidelines.md §4.8.
- * Supports horizontal scroll-snap, desktop arrow controls,
- * and distinct profile=ready vs profile=cold personalization honesty.
- */
 export function ForYouSection({
   recommendations,
   profile = "ready",
@@ -30,9 +27,48 @@ export function ForYouSection({
   className,
 }: ForYouSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { auth, isAppLoading } = useAuth();
+  const [clientRecs, setClientRecs] = useState<Recommendation[]>([]);
+  const [loadedUserId, setLoadedUserId] = useState<number | string | null>(null);
   const isReady = profile === "ready";
 
-  if (!loading && (!recommendations || recommendations.length === 0)) {
+  const shouldFetchClientRecs =
+    recommendations.length === 0 &&
+    !isAppLoading &&
+    auth.isAuthenticated &&
+    auth.user?.role !== "admin";
+
+  const currentUserId = auth.user?.id ?? "customer";
+
+  useEffect(() => {
+    if (!shouldFetchClientRecs) return;
+
+    let cancelled = false;
+    fetchPersonalizedRecommendations(8).then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setClientRecs(res.data);
+      } else {
+        setClientRecs([]);
+      }
+      setLoadedUserId(currentUserId);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetchClientRecs, currentUserId]);
+
+  const activeRecommendations =
+    recommendations.length > 0
+      ? recommendations
+      : shouldFetchClientRecs
+        ? clientRecs
+        : [];
+  const isLoading =
+    loading || (shouldFetchClientRecs && loadedUserId !== currentUserId);
+
+  if (!isLoading && (!activeRecommendations || activeRecommendations.length === 0)) {
     return null;
   }
 
@@ -107,7 +143,7 @@ export function ForYouSection({
           aria-label={isReady ? "Danh sách gợi ý dành cho bạn" : "Danh sách điện thoại đánh giá cao"}
           className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-none focus-visible:outline-2 focus-visible:outline-brand rounded-xl"
         >
-          {loading ? (
+          {isLoading ? (
             // Warm Loading Skeletons
             Array.from({ length: 4 }).map((_, idx) => (
               <div
@@ -122,14 +158,17 @@ export function ForYouSection({
             ))
           ) : (
             // Render Recommendation Cards
-            recommendations.map((rec) => (
+            activeRecommendations.map((rec) => (
               <div
                 key={rec.product.id}
                 className="w-[260px] sm:w-[290px] shrink-0 snap-start flex flex-col"
               >
                 <ProductCard
                   product={rec.product}
-                  matchPercent={isReady ? rec.matchPercent : undefined}
+                  matchPercent={
+                    isReady && rec.matchPercent > 0 ? rec.matchPercent : undefined
+                  }
+                  requestId={rec.requestId}
                   className="flex-1"
                 />
 

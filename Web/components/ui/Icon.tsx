@@ -8,10 +8,6 @@ interface IconProps extends React.ComponentPropsWithoutRef<"svg"> {
   className?: string;
 }
 
-/**
- * Server-compatible Icon wrapper around lucide-react icons.
- * Defaults aria-hidden="true" unless explicitly provided.
- */
 export function Icon({
   icon: IconComponent,
   size = 20,

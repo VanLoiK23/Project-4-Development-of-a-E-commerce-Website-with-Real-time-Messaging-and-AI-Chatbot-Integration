@@ -3,10 +3,16 @@ export type SentimentType = "POSITIVE" | "NEUTRAL" | "NEGATIVE";
 export interface AspectScore {
   aspectKey: string;
   displayName: string;
-  score: number;
+  score: number; 
   sentiment: SentimentType;
   mentionCount: number;
-  confidence: number;
+  confidence: number; // 0.0 - 1.0
+}
+
+export interface AspectLeader {
+  aspectKey: string;
+  displayName: string;
+  products: import("./product").Product[];
 }
 
 export type SentimentLevel = "pos" | "neu" | "neg";

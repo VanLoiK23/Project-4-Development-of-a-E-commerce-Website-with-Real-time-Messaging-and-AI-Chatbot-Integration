@@ -1,16 +1,19 @@
-import { AspectScore, SentimentType } from "./absa";
+import { AspectScore, SentimentType } from "@/types/absa";
+import { PricePreset, FilterOptions } from "@/constants/filters";
+
+export type { PricePreset, FilterOptions };
 
 export interface ColorSwatch {
   key: string;
   name: string;
-  tokenOrClass: string;
+  tokenOrClass: string; 
   maPhienBanSp?: number;
 }
 
 export interface StorageVariant {
   id: string;
   maPhienBanSp?: number;
-  storageLabel: string;
+  storageLabel: string; 
   price: number;
   originalPrice?: number;
   discountPercent?: number;
@@ -19,11 +22,11 @@ export interface StorageVariant {
 }
 
 export interface SpecsFilter {
-  ramGb?: number;
-  storageGb?: number;
-  refreshHz?: number;
-  resolution?: string;
-  chargingTier?: string;
+  ramGb?: number; 
+  storageGb?: number; 
+  refreshHz?: number; 
+  resolution?: string; 
+  chargingTier?: string; 
   productType?: string;
   highlights?: string[];
   os?: string;
@@ -34,7 +37,7 @@ export interface Product {
   slug: string;
   name: string;
   brand: string;
-  categoryType: string;
+  categoryType: string; 
   image: string;
   price: number;
   originalPrice?: number;

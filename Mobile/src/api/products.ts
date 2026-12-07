@@ -1,5 +1,12 @@
-import axiosClient from "./axiosClient";
-import { Product, SpecsFilter, StorageVariant } from "@/types/product";
+import axiosClient from "@/api/axiosClient";
+import {
+  FILTER_OPTIONS,
+  ProductFilterState,
+  buildProductQuery,
+} from "@/constants/filters";
+import { transformProductPage } from "@/lib/adapters/product";
+import { MOCK_PRODUCTS } from "@/mocks/home";
+import { Product, SpecsFilter, StorageVariant, FilterOptions, } from "@/types/product";
 import { formatDate } from "@/lib/formatters";
 import {
   ProductDetailData,
@@ -7,6 +14,74 @@ import {
   ReviewAspectTag,
 } from "@/types/product-detail";
 import { SentimentType } from "@/types/absa";
+
+export interface ProductsData {
+  products: Product[];
+  filterOptions: FilterOptions;
+  page?: number;
+  totalPages?: number;
+  totalElements?: number;
+}
+
+export type ApiResponse<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+interface FetchOptions {
+  state?: "loading" | "error" | "default";
+}
+
+export async function getProductsData(
+  options: FetchOptions = {},
+  filterState: ProductFilterState = {}
+): Promise<ApiResponse<ProductsData>> {
+  if (options.state === "error") {
+    return {
+      ok: false,
+      error: "Không thể kết nối đến máy chủ. Vui lòng bấm thử lại sau.",
+    };
+  }
+
+  const query = buildProductQuery(filterState);
+
+  try {
+    const res = await axiosClient.get<any>(`products?${query}`);
+    const parsed = transformProductPage(res.data);
+
+    return {
+      ok: true,
+      data: {
+        products: parsed.products,
+        filterOptions: FILTER_OPTIONS,
+        page: parsed.page,
+        totalPages: parsed.totalPages,
+        totalElements: parsed.totalElements,
+      },
+    };
+  } catch (error: any) {
+    console.warn(
+      "Failed to fetch products from backend, falling back to mock:",
+      error?.message
+    );
+    return {
+      ok: true,
+      data: {
+        products: MOCK_PRODUCTS,
+        filterOptions: FILTER_OPTIONS,
+        page: 0,
+        totalPages: 1,
+        totalElements: MOCK_PRODUCTS.length,
+      },
+    };
+  }
+}
+
+export async function fetchProductsPage(
+  filterState: ProductFilterState,
+  options: FetchOptions = {}
+): Promise<ApiResponse<ProductsData>> {
+  return getProductsData(options, filterState);
+}
 
 export interface ProductsResponse {
   ok: boolean;
@@ -432,14 +507,14 @@ function toProductDetailData(product: ProductDetailApiResponse): ProductDetailDa
   const keySpecs = product.keySpecs?.length
     ? product.keySpecs
     : [
-        product.chipset || readSpecString(specs, "chipset") || "Hiệu năng ổn định",
-        product.batteryMah || readSpecNumber(specs, "battery_mah")
-          ? `${product.batteryMah ?? readSpecNumber(specs, "battery_mah")} mAh`
-          : "Pin bền bỉ",
-        product.refreshHz || readSpecNumber(specs, "refresh_hz")
-          ? `${product.refreshHz ?? readSpecNumber(specs, "refresh_hz")}Hz`
-          : "Màn hình sắc nét",
-      ];
+      product.chipset || readSpecString(specs, "chipset") || "Hiệu năng ổn định",
+      product.batteryMah || readSpecNumber(specs, "battery_mah")
+        ? `${product.batteryMah ?? readSpecNumber(specs, "battery_mah")} mAh`
+        : "Pin bền bỉ",
+      product.refreshHz || readSpecNumber(specs, "refresh_hz")
+        ? `${product.refreshHz ?? readSpecNumber(specs, "refresh_hz")}Hz`
+        : "Màn hình sắc nét",
+    ];
 
   return {
     id: String(product.id),
@@ -547,8 +622,8 @@ export async function getRelatedProducts(
     .filter((product) => product.slug !== currentSlug);
   const sameBrand = brand
     ? others.filter(
-        (product) => product.brand.toLowerCase() === brand.toLowerCase(),
-      )
+      (product) => product.brand.toLowerCase() === brand.toLowerCase(),
+    )
     : [];
   return (sameBrand.length >= limit ? sameBrand : others).slice(0, limit);
 }

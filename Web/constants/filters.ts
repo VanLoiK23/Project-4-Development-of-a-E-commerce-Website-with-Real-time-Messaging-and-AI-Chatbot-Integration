@@ -32,7 +32,6 @@ export type FeatureKey =
   | "stereoSpeaker";
 
 export const FILTER_OPTIONS: FilterOptions = {
-  // Phải khớp thuonghieu.tenthuonghieu trong DB (BE so khớp không phân biệt hoa/thường)
   brands: ["SAMSUNG", "iPhone", "Xiaomi", "OPPO", "vivo", "realme", "Google", "ASUS", "NOTHING"],
 
   pricePresets: [
@@ -44,16 +43,13 @@ export const FILTER_OPTIONS: FilterOptions = {
     { id: "above-20m", label: "Trên 20 triệu", min: 20000000, max: 100000000 },
   ],
 
-  // thay cho productTypes: chỉ còn 2 giá trị có thật trong specs.os
   osOptions: [
     { value: "android", label: "Android" },
     { value: "ios", label: "iPhone (iOS)" },
   ],
 
-  // lọc theo phiên bản (dungluongram.kichthuocram)
   ramOptions: [4, 6, 8, 12, 16].map((n) => ({ value: n, label: `${n} GB` })),
 
-  // lọc theo phiên bản (dungluongrom.kichthuocrom), 1024 = 1 TB
   storageOptions: [
     { value: 128, label: "128 GB" },
     { value: 256, label: "256 GB" },
@@ -61,7 +57,6 @@ export const FILTER_OPTIONS: FilterOptions = {
     { value: 1024, label: "1 TB" },
   ],
 
-  // suy ra từ specs.resolution_w: <1080 | 1080-1199 | 1200-1343 | >=1344
   resolutions: [
     { value: "HD_PLUS", label: "HD+" },
     { value: "FULL_HD_PLUS", label: "Full HD+" },
@@ -71,13 +66,11 @@ export const FILTER_OPTIONS: FilterOptions = {
 
   refreshRates: [60, 90, 120, 144, 165].map((n) => ({ value: n, label: `${n} Hz` })),
 
-  // specs.charge_w; bỏ "Sạc không dây" vì specs không có trường này
   chargingOptions: [
     { value: "FAST_20W", label: "Sạc nhanh (từ 20W)" },
     { value: "SUPER_FAST_60W", label: "Sạc siêu nhanh (từ 60W)" },
   ],
 
-  // bộ lọc mới, lấy từ các cờ boolean trong specs
   featureToggles: [
     { value: "has5g", label: "Hỗ trợ 5G" },
     { value: "nfc", label: "NFC" },
@@ -87,11 +80,10 @@ export const FILTER_OPTIONS: FilterOptions = {
     { value: "stereoSpeaker", label: "Loa stereo" },
   ],
 
-  // bỏ "Điện thoại AI cao cấp" vì specs không có trường tương ứng
   quickTags: [
-    { value: "BATTERY_7000", label: "Pin từ 7000mAh" }, // battery_mah >= 7000
-    { value: "CAMERA_200MP", label: "Camera 200MP" }, // rear_main_mp >= 200
-    { value: "IP68", label: "Kháng nước IP68" }, // ip_rating IP68/IP69
+    { value: "BATTERY_7000", label: "Pin từ 7000mAh" }, 
+    { value: "CAMERA_200MP", label: "Camera 200MP" }, 
+    { value: "IP68", label: "Kháng nước IP68" }, 
   ],
 };
 
@@ -114,7 +106,6 @@ export interface ProductFilterState {
   page?: number; // 0-based
 }
 
-/** Chuyển state bộ lọc thành query string cho GET /api/products */
 export function buildProductQuery(state: ProductFilterState): string {
   const p = new URLSearchParams();
   const addAll = (key: string, values?: (string | number)[]) =>

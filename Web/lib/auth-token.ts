@@ -2,9 +2,6 @@ const ACCESS_TOKEN_KEY = "phone_shop_access_token";
 const LEGACY_ACCESS_TOKEN_KEY = "access_token";
 export const ACCESS_TOKEN_COOKIE_NAME = "access_token";
 
-/**
- * Read the access token used by both the browser API client and the server admin guard.
- */
 export function getStoredAccessToken(): string | null {
   if (typeof window === "undefined") return null;
 
@@ -33,9 +30,6 @@ export function getStoredAccessToken(): string | null {
   }
 }
 
-/**
- * Persist access token in localStorage and a same-origin cookie for SSR/Proxy checks.
- */
 export function setStoredAccessToken(token: string): void {
   if (typeof window === "undefined") return;
 
@@ -51,9 +45,6 @@ export function setStoredAccessToken(token: string): void {
   }
 }
 
-/**
- * Remove access token from localStorage and expire the access_token cookie.
- */
 export function removeStoredAccessToken(): void {
   if (typeof window === "undefined") return;
 

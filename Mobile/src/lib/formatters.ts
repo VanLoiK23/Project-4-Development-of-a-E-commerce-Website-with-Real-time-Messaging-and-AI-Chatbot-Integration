@@ -4,7 +4,10 @@ export function formatVND(amount: number): string {
 
 export function formatSoldCount(count: number): string {
   if (count >= 1000) {
-    return `Đã bán ${(count / 1000).toFixed(1).replace(".0", "")}k`;
+    const inK = count / 1000;
+    const formatted =
+      inK % 1 === 0 ? inK.toString() : inK.toFixed(1).replace(".", ",");
+    return `Đã bán ${formatted}k`;
   }
   return `Đã bán ${count}`;
 }

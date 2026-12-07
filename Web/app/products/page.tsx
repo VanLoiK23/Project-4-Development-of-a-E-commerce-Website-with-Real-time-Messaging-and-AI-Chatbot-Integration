@@ -130,7 +130,6 @@ async function ProductsDynamicContent({
 
   const productsRes = await getProductsData({ state }, filterState);
 
-  // Handle preview loading state (?state=loading)
   if (state === "loading") {
     return <ProductsLoadingFallback />;
   }
@@ -169,7 +168,6 @@ async function ProductsDynamicContent({
 export default function ProductsPage({ searchParams }: ProductsPageProps) {
   return (
     <AppShell>
-      {/* Streamable dynamic product catalog wrapped in Suspense for prerender safety */}
       <Suspense fallback={<ProductsLoadingFallback />}>
         <ProductsDynamicContent searchParams={searchParams} />
       </Suspense>

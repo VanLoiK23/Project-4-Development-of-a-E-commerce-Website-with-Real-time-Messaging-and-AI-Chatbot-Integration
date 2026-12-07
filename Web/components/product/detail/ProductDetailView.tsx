@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
@@ -12,18 +12,50 @@ import { ProductSpecsAccordion } from "./ProductSpecsAccordion";
 import { ProductAbsaReviews } from "./ProductAbsaReviews";
 import { RelatedProductsSection } from "./RelatedProductsSection";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import {
+  logRecommendationEvent,
+  normalizeRecRequestId,
+} from "@/api/recommendation";
 
 export interface ProductDetailViewProps {
   product: ProductDetailData;
   relatedProducts: Product[];
+  recommendationRequestId?: string | null;
   className?: string;
 }
 
 export function ProductDetailView({
   product,
   relatedProducts,
+  recommendationRequestId,
   className,
 }: ProductDetailViewProps) {
+  const { auth, isAppLoading } = useAuth();
+  const normalizedRequestId = normalizeRecRequestId(recommendationRequestId);
+  const loggedClickKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isAppLoading || !auth.isAuthenticated) return;
+
+    const clickKey = `${product.id}:${normalizedRequestId ?? "organic"}`;
+    if (loggedClickKeyRef.current === clickKey) return;
+    loggedClickKeyRef.current = clickKey;
+
+    void logRecommendationEvent({
+      idSp: product.id,
+      event: "click",
+      requestId: normalizedRequestId,
+      isAuthenticated: auth.isAuthenticated,
+      userRole: auth.user?.role,
+    });
+  }, [
+    isAppLoading,
+    auth.isAuthenticated,
+    auth.user?.role,
+    product.id,
+    normalizedRequestId,
+  ]);
   // Initialize with first rawVariant or fallback to basic variant
   const [selectedVariant, setSelectedVariant] = useState<ProductVariantDetail>(() => {
     if (product.rawVariants && product.rawVariants.length > 0) {
@@ -106,6 +138,7 @@ export function ProductDetailView({
             product={product}
             selectedVariant={selectedVariant}
             onSelectVariant={setSelectedVariant}
+            recommendationRequestId={normalizedRequestId}
           />
         </div>
       </section>

@@ -1034,6 +1034,33 @@ public class ProductServiceImpl implements ProductService {
 				.items(itemResponses).build();
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProductResponse> findProductsForRecommendation(List<Integer> ids) {
+		if (ids == null || ids.isEmpty()) {
+			return List.of();
+		}
+		List<Integer> uniqueIds = ids.stream().filter(id -> id != null && id > 0).distinct().toList();
+		if (uniqueIds.isEmpty()) {
+			return List.of();
+		}
+
+		Map<Integer, ProductEntity> productById = productRepository.findRecommendationProductsByIds(uniqueIds)
+				.stream().collect(Collectors.toMap(ProductEntity::getId, Function.identity(), (a, b) -> a));
+		Map<Integer, List<ProductItemFeatureEntity>> featuresByProduct = productItemFeatureRepository
+				.findSmoothByProductIds(uniqueIds).stream()
+				.collect(Collectors.groupingBy(f -> f.getId().getIdSp()));
+
+		// Giữ nguyên thứ tự xếp hạng từ FastAPI, không phụ thuộc thứ tự DB trả về.
+		return uniqueIds.stream()
+				.map(productById::get)
+				.filter(java.util.Objects::nonNull)
+				.map(product -> productMapper.toResponse(
+						product,
+						featuresByProduct.getOrDefault(product.getId(), List.of())))
+				.toList();
+	}
+
 	private List<Long> resolveImeis(ProductImportRequest.Item it) {
 		int qty = it.getQuantity();
 		List<Long> imeis;
@@ -1173,10 +1200,6 @@ public class ProductServiceImpl implements ProductService {
 		v.setSale(pr.sale());
 		v.setPriceSale(pr.priceSale());
 	}
-
-	// =====================================================================
-	// Helpers: ảnh, validate, tiện ích
-	// =====================================================================
 
 	private List<String> uploadImages(List<MultipartFile> files, String alias) {
 		List<String> urls = new ArrayList<>();

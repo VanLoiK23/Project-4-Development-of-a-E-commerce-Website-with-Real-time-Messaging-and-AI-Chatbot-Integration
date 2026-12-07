@@ -451,6 +451,21 @@ CREATE TABLE IF NOT EXISTS system_configs (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS rec_event (
+  id BIGSERIAL PRIMARY KEY, ts TIMESTAMP DEFAULT now(), id_user INTEGER, session_id VARCHAR(64),
+  id_sp INTEGER REFERENCES sanpham(masp), event VARCHAR(20) NOT NULL,      -- impression | click | save | add_to_cart | purchase
+  position SMALLINT, request_id VARCHAR(40), weights JSONB, cfg VARCHAR(40));
+CREATE INDEX IF NOT EXISTS ix_rec_event_user ON rec_event (id_user, ts);
+
+ALTER TABLE product_item_feature ADD COLUMN IF NOT EXISTS source VARCHAR(16);
+ALTER TABLE product_item_feature ADD COLUMN IF NOT EXISTS n_review INTEGER DEFAULT 0;
+ALTER TABLE product_item_feature ADD COLUMN IF NOT EXISTS flagged BOOLEAN DEFAULT FALSE;
+ALTER TABLE product_item_feature ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pif_sp_aspect ON product_item_feature (id_sp, aspect);
+CREATE INDEX IF NOT EXISTS ix_rec_event_req   ON rec_event (request_id);
+CREATE INDEX IF NOT EXISTS ix_rec_event_sp_ts ON rec_event (id_sp, ts);
+
+
 ALTER TABLE comment_and_rate
   ADD COLUMN IF NOT EXISTS is_valid       BOOLEAN DEFAULT TRUE,
   ADD COLUMN IF NOT EXISTS invalid_reason VARCHAR(40),

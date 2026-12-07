@@ -15,16 +15,9 @@ import { useAuth } from "@/context/AuthContext";
 import type { AuthMode } from "@/types/auth";
 
 interface LoginFormProps {
-  /** Callback khi người dùng bấm chuyển sang Register (dùng trong split-card) */
   onSwitchMode?: (mode: AuthMode) => void;
 }
 
-/**
- * Client Component LoginForm.
- * Contract: POST /api/auth/login → { userNameOrEmail, password }
- * Response: LoginResponse { token: { accessToken, tokenType, expiresIn }, user: AccountResponse }
- * Errors handled: INVALID_CREDENTIALS, ACCOUNT_LOCKED, NETWORK_ERROR, EMAIL_UNVERIFIED.
- */
 export function LoginForm({ onSwitchMode }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,11 +61,9 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
     setIsLoading(true);
 
     try {
-      // Gửi userNameOrEmail theo đúng field name của BE LoginRequest
       const res = await login({ userNameOrEmail: email, password });
 
       if (res.ok) {
-        // Cập nhật AuthContext ngay lập tức để Header/Navbar phản ánh trạng thái đăng nhập
         setAuth({
           isAuthenticated: true,
           user: res.data,
@@ -96,7 +87,6 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
             email.trim().toLowerCase()
           );
         } catch {
-          // sessionStorage blocked
         }
         router.push("/register/verify");
         return;
@@ -120,7 +110,6 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
         return;
       }
 
-      // INVALID_CREDENTIALS – xóa password, focus lại
       setServerError({ type: "danger", message: res.error.message });
       setPassword("");
       setTimeout(() => {
@@ -140,7 +129,6 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
 
   return (
     <div className="w-full space-y-5">
-      {/* Heading (h1 ở page level, đây là sub-heading trong card) */}
       <div>
         <h1 className="text-2xl font-bold text-ink tracking-tight">
           Đăng nhập
@@ -150,7 +138,6 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
         </p>
       </div>
 
-      {/* Phản hồi từ bước trước */}
       {isRegistered && (
         <Alert variant="success">
           Tài khoản đã được đăng ký và xác thực thành công. Hãy đăng nhập để tiếp tục.
@@ -163,7 +150,6 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
         </Alert>
       )}
 
-      {/* Lỗi từ server */}
       {serverError && (
         <Alert variant={serverError.type}>
           <span>{serverError.message}</span>
@@ -195,7 +181,7 @@ export function LoginForm({ onSwitchMode }: LoginFormProps) {
         <TextField
           id="login-email"
           name="email"
-          type="email"
+          type="text"
           label="Email hoặc tên đăng nhập"
           placeholder="ten@domain.com"
           value={email}

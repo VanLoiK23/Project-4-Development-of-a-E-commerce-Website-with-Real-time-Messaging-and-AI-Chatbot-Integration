@@ -109,4 +109,10 @@ public interface ProductService {
 	void restore(Integer id, String actor);
 
 	ProductImportResponse importProduct(ProductImportRequest request, String actorEmail);
+
+	/**
+	 * Trả thông tin sản phẩm đang kinh doanh theo đúng thứ tự ID đầu vào cho
+	 * recommendation.
+	 */
+	List<ProductResponse> findProductsForRecommendation(List<Integer> ids);
 }
