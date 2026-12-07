@@ -47,6 +47,14 @@ public class ProductItemFeatureEntity {
 	@Column(name = "flag_seeding", nullable = false)
 	private Boolean flagSeeding = false;
 
+	/** Số lượt nhắc aspect dùng bởi pipeline recommendation rec_v1. */
+	@Column(name = "n_review")
+	private Integer nReview;
+
+	/** Đánh dấu chênh lệch lớn giữa ABSA và Spec trong pipeline recommendation. */
+	@Column(name = "flagged")
+	private Boolean flagged = false;
+
 	@Column(name = "updated_at")
 	@Temporal(TemporalType.TIMESTAMP)
 	private Date updatedAt;

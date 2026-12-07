@@ -53,21 +53,22 @@ export function useFavorites() {
     }
   };
 
-  const toggleFavorite = useCallback(
-    (productId: string) => {
-      const exists = favorites.includes(productId);
-      const updated = exists
-        ? favorites.filter((id) => id !== productId)
-        : [...favorites, productId];
+  const toggleFavorite = useCallback((productId: string): boolean => {
+    const current = getFavoritesSnapshot();
+    const exists = current.includes(productId);
+    const nextSaved = !exists;
+    const updated = exists
+      ? current.filter((id) => id !== productId)
+      : [...current, productId];
 
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {}
-
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       notifyChange();
-    },
-    [favorites]
-  );
+      return nextSaved;
+    } catch {
+      return exists;
+    }
+  }, []);
 
   const isFavorite = useCallback(
     (productId: string) => favorites.includes(productId),

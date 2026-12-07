@@ -6,14 +6,14 @@ export type { PricePreset, FilterOptions };
 export interface ColorSwatch {
   key: string;
   name: string;
-  tokenOrClass: string; // Tailwind class or token alias, NEVER raw HEX
+  tokenOrClass: string; 
   maPhienBanSp?: number;
 }
 
 export interface StorageVariant {
   id: string;
   maPhienBanSp?: number;
-  storageLabel: string; // e.g. "256 GB", "512 GB", "1 TB"
+  storageLabel: string; 
   price: number;
   originalPrice?: number;
   discountPercent?: number;
@@ -22,12 +22,12 @@ export interface StorageVariant {
 }
 
 export interface SpecsFilter {
-  ramGb?: number; // e.g. 8, 12, 16
-  storageGb?: number; // e.g. 256, 512, 1024
-  refreshHz?: number; // e.g. 60, 90, 120, 144, 165
-  resolution?: string; // e.g. "Full HD+", "1.5K", "2K+", "Retina (iPhone)"
-  chargingTier?: string; // e.g. "Sạc nhanh (từ 20W)", "Sạc siêu nhanh (từ 60W)", "Sạc không dây"
-  productType?: string; // e.g. "iPhone (iOS)", "Android", "Điện thoại AI", "Điện thoại gập"
+  ramGb?: number; 
+  storageGb?: number; 
+  refreshHz?: number; 
+  resolution?: string; 
+  chargingTier?: string; 
+  productType?: string;
   highlights?: string[];
   os?: string;
 }
@@ -37,13 +37,13 @@ export interface Product {
   slug: string;
   name: string;
   brand: string;
-  categoryType: string; // "flagship" | "upperMid" | "mid" | "gaming"
-  image: string; // Local SVG/WebP placeholder path
+  categoryType: string; 
+  image: string;
   price: number;
   originalPrice?: number;
   discountPercent?: number;
-  soldCount: number; // e.g. 3300 -> "Đã bán 3,3k", 134 -> "Đã bán 134"
-  keySpecs: string[]; // e.g. ["Snapdragon 8 Gen 3", "5000 mAh", "120Hz"]
+  soldCount: number;
+  keySpecs: string[];
   specsFilter: SpecsFilter;
   absaOverall: {
     score: number;

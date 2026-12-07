@@ -14,21 +14,28 @@ import {
   Sparkles,
   ArrowDown,
   AlertTriangle,
+  Heart,
 } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
 import { ProductDetailData, ProductVariantDetail } from "@/types/product-detail";
 import { StorageVariant, ColorSwatch } from "@/types/product";
 import { formatVND, formatSoldCount } from "@/lib/formatters";
 import { useCompare } from "@/hooks/use-compare";
+import { useFavorites } from "@/hooks/use-favorites";
 import { useCart } from "@/context/CartContext";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { saveBuyNowItem } from "@/lib/checkout-storage";
+import {
+  logRecommendationEvent,
+  normalizeRecRequestId,
+} from "@/api/recommendation";
 
 export interface ProductPurchaseInfoProps {
   product: ProductDetailData;
   selectedVariant: ProductVariantDetail;
   onSelectVariant: (variant: ProductVariantDetail) => void;
+  recommendationRequestId?: string | null;
   className?: string;
 }
 
@@ -36,6 +43,7 @@ export function ProductPurchaseInfo({
   product,
   selectedVariant,
   onSelectVariant,
+  recommendationRequestId,
   className,
 }: ProductPurchaseInfoProps) {
 
@@ -44,7 +52,14 @@ export function ProductPurchaseInfo({
 
   const router = useRouter();
   const { isInCompare, addToCompare } = useCompare();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { addToCart } = useCart();
+
+  const normalizedRequestId = normalizeRecRequestId(recommendationRequestId);
+  const redirectTarget = normalizedRequestId
+    ? `/products/${product.slug}?requestId=${encodeURIComponent(normalizedRequestId)}`
+    : `/products/${product.slug}`;
+  const isFavorited = isFavorite(product.id);
 
   const [quantity, setQuantity] = useState<number>(1);
   const [isAddingToCart, setIsAddingToCart] = useState<boolean>(false);
@@ -99,7 +114,7 @@ export function ProductPurchaseInfo({
 
   const handleAddToCart = async () => {
     if (!auth.isAuthenticated) {
-      router.push(`/login?redirect=/products/${product.slug}`);
+      router.push(`/login?redirect=${encodeURIComponent(redirectTarget)}`);
       return;
     }
 
@@ -112,6 +127,13 @@ export function ProductPurchaseInfo({
 
       if (res.ok) {
         setCartSuccessMessage(res.message || "Đã thêm vào giỏ hàng thành công!");
+        void logRecommendationEvent({
+          idSp: product.id,
+          event: "add_to_cart",
+          requestId: normalizedRequestId,
+          isAuthenticated: auth.isAuthenticated,
+          userRole: auth.user?.role,
+        });
       } else {
         setCartSuccessMessage(res.message || "Thêm vào giỏ hàng thất bại.");
       }
@@ -126,7 +148,7 @@ export function ProductPurchaseInfo({
 
   const handleBuyNow = () => {
     if (!auth.isAuthenticated) {
-      router.push(`/login?redirect=/products/${product.slug}`);
+      router.push(`/login?redirect=${encodeURIComponent(redirectTarget)}`);
       return;
     }
 
@@ -163,6 +185,22 @@ export function ProductPurchaseInfo({
   const handleToggleCompare = (e: React.MouseEvent) => {
     e.preventDefault();
     addToCompare(product, selectedVariant.romLabel, selectedVariant.colorName);
+  };
+
+  const handleToggleFavorite = () => {
+    if (!auth.isAuthenticated) return;
+
+    const wasFavorited = isFavorited;
+    const nextSaved = toggleFavorite(product.id);
+    if (!wasFavorited && nextSaved) {
+      void logRecommendationEvent({
+        idSp: product.id,
+        event: "save",
+        requestId: normalizedRequestId,
+        isAuthenticated: auth.isAuthenticated,
+        userRole: auth.user?.role,
+      });
+    }
   };
 
   // Find top aspect highlight for ABSA card
@@ -433,13 +471,43 @@ export function ProductPurchaseInfo({
               >
                 <Icon icon={ShoppingCart} size={18} />
                 <span>{isAddingToCart ? "Đang thêm..." : "Thêm vào giỏ hàng"}</span>
-              </button></>
+              </button>
+
+              {/* Lưu sản phẩm (Heart) CTA - chỉ hiển thị khi đã đăng nhập */}
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                aria-pressed={isFavorited}
+                aria-label={
+                  isFavorited
+                    ? `Bỏ lưu sản phẩm ${product.name}`
+                    : `Lưu sản phẩm ${product.name}`
+                }
+                title={isFavorited ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 py-3.5 px-3.5 rounded-xl border transition-all duration-200 cursor-pointer shrink-0 text-sm font-medium",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                  isFavorited
+                    ? "border-danger/30 bg-danger-soft text-danger"
+                    : "border-line bg-surface text-ink-2 hover:text-danger hover:border-danger/30 hover:bg-danger-soft/50"
+                )}
+              >
+                <Icon
+                  icon={Heart}
+                  size={18}
+                  className={cn(isFavorited && "fill-current text-danger")}
+                />
+                <span className="sm:hidden">
+                  {isFavorited ? "Đã lưu sản phẩm" : "Lưu sản phẩm"}
+                </span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
               disabled={auth.isAuthenticated}
               onClick={() => {
-                router.push(`/login?redirect=/products/${product.slug}`);
+                router.push(`/login?redirect=${encodeURIComponent(redirectTarget)}`);
               }}
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-semibold text-sm sm:text-base transition-all duration-200 shadow-xs",

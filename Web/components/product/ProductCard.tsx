@@ -25,10 +25,15 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { saveBuyNowItem } from "@/lib/checkout-storage";
+import {
+  logRecommendationEvent,
+  normalizeRecRequestId,
+} from "@/api/recommendation";
 
 export interface ProductCardProps {
   product: Product;
   matchPercent?: number;
+  requestId?: string | null;
   className?: string;
 
   onAddToCart?: (
@@ -47,6 +52,7 @@ export interface ProductCardProps {
 export function ProductCard({
   product,
   matchPercent,
+  requestId,
   className,
   onAddToCart,
   onBuyNow,
@@ -56,6 +62,10 @@ export function ProductCard({
 
   const authContext = useAuth();
   const auth = authContext?.auth ?? { isAuthenticated: false, user: null };
+  const normalizedRequestId = normalizeRecRequestId(requestId);
+  const productHref = normalizedRequestId
+    ? `/products/${product.slug}?requestId=${encodeURIComponent(normalizedRequestId)}`
+    : `/products/${product.slug}`;
 
   const [selectedVariant, setSelectedVariant] = useState<StorageVariant>(
     product.variants[0] || {
@@ -98,7 +108,20 @@ export function ProductCard({
   const handleToggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleFavorite(product.id);
+
+    if (!auth.isAuthenticated) return;
+
+    const wasFavorited = isFavorited;
+    const nextSaved = toggleFavorite(product.id);
+    if (!wasFavorited && nextSaved) {
+      void logRecommendationEvent({
+        idSp: product.id,
+        event: "save",
+        requestId: normalizedRequestId,
+        isAuthenticated: auth.isAuthenticated,
+        userRole: auth.user?.role,
+      });
+    }
   };
 
   const handleToggleCompare = (e: React.MouseEvent) => {
@@ -142,6 +165,13 @@ export function ProductCard({
       if (res.ok) {
         setIsAdded(true);
         setTimeout(() => setIsAdded(false), 2000);
+        void logRecommendationEvent({
+          idSp: product.id,
+          event: "add_to_cart",
+          requestId: normalizedRequestId,
+          isAuthenticated: auth.isAuthenticated,
+          userRole: auth.user?.role,
+        });
       }
       onAddToCart?.(product, selectedVariant, selectedColor);
     } finally {
@@ -198,34 +228,36 @@ export function ProductCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleFavorite}
-          aria-pressed={isFavorited}
-          aria-label={
-            isFavorited
-              ? `Bỏ lưu sản phẩm ${product.name}`
-              : `Lưu sản phẩm ${product.name}`
-          }
-          className={cn(
-            "w-9 h-9 rounded-full flex items-center justify-center transition-colors pointer-events-auto",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            isFavorited
-              ? "bg-danger-soft text-danger"
-              : "bg-surface/85 text-ink-3 hover:text-danger hover:bg-surface border border-line/60"
-          )}
-        >
-          <Icon
-            icon={Heart}
-            size={18}
-            className={cn(isFavorited && "fill-current text-danger")}
-          />
-        </button>
+        {auth.isAuthenticated && (
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-pressed={isFavorited}
+            aria-label={
+              isFavorited
+                ? `Bỏ lưu sản phẩm ${product.name}`
+                : `Lưu sản phẩm ${product.name}`
+            }
+            className={cn(
+              "w-9 h-9 rounded-full flex items-center justify-center transition-colors pointer-events-auto cursor-pointer",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+              isFavorited
+                ? "bg-danger-soft text-danger"
+                : "bg-surface/85 text-ink-3 hover:text-danger hover:bg-surface border border-line/60"
+            )}
+          >
+            <Icon
+              icon={Heart}
+              size={18}
+              className={cn(isFavorited && "fill-current text-danger")}
+            />
+          </button>
+        )}
       </div>
 
       {/* Product image and title */}
       <Link
-        href={`/products/${product.slug}`}
+        href={productHref}
         className="flex flex-col flex-1 p-4 pb-0 focus-visible:outline-2 focus-visible:outline-brand rounded-t-xl"
       >
         <div className="w-full aspect-square mb-3 flex items-center justify-center overflow-hidden">
@@ -362,7 +394,7 @@ export function ProductCard({
         {/* Detail and Compare */}
         <div className="flex items-center justify-between gap-2">
           <Link
-            href={`/products/${product.slug}`}
+            href={productHref}
             className="text-xs font-semibold text-ink-2 hover:text-ink underline-offset-4 hover:underline py-1"
           >
             Chi tiết

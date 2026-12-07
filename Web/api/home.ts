@@ -3,9 +3,9 @@ import { Product } from "@/types/product";
 import { FILTER_OPTIONS } from "@/constants/filters";
 import {
   transformProductPage,
-  transformProductResponse,
   buildAspectLeaders,
 } from "@/lib/adapters/product";
+import { fetchPersonalizedRecommendations } from "@/api/recommendation";
 import axiosInstance from "@/utils/axios.customize";
 
 export type ApiResponse<T> =
@@ -32,19 +32,11 @@ export function getApiBaseUrl(): string {
   return url;
 }
 
-/** Helper gọi Axios với fallback graceful */
 async function axiosGet<T>(url: string): Promise<T> {
   const res = await axiosInstance.get<T>(url);
   return res.data;
 }
 
-/**
- * Fetches homepage data (catalog, collections, slides, posts, aspect leaders, filterOptions).
- * Connects directly to Backend HomeController endpoints:
- * - GET /api/products
- * - GET /api/slide
- * - GET /api/blog
- */
 export async function getHomeData(
   options: FetchOptions = {}
 ): Promise<ApiResponse<HomeData>> {
@@ -174,11 +166,6 @@ export async function getHomeData(
   }
 }
 
-/**
- * Fetches recommendations for the "Dành cho bạn" rail.
- * Calls backend endpoint GET /api/products/recommend.
- * If not implemented or fails, gracefully returns an empty list.
- */
 export async function getRecommendations(
   options: FetchOptions = {}
 ): Promise<ApiResponse<Recommendation[]>> {
@@ -189,36 +176,5 @@ export async function getRecommendations(
     };
   }
 
-  try {
-    const data = await axiosGet<any>("products/recommend");
-
-    const rawList = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
-
-    const recommendations: Recommendation[] = rawList.map((item: any) => {
-      const prodData = item.product || item;
-      return {
-        product: transformProductResponse(prodData),
-        matchPercent: Number(item.matchPercent || 92),
-        reasons: Array.isArray(item.reasons)
-          ? item.reasons
-          : [
-            {
-              aspectKey: "overall",
-              text: "Được AI chọn lọc phù hợp với nhu cầu",
-            },
-          ],
-      };
-    });
-
-    return {
-      ok: true,
-      data: recommendations,
-    };
-  } catch {
-    // Return empty array if not ready
-    return {
-      ok: true,
-      data: [],
-    };
-  }
+  return await fetchPersonalizedRecommendations();
 }

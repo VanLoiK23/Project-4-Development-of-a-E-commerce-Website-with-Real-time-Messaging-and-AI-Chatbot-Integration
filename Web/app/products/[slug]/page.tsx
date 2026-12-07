@@ -12,6 +12,7 @@ interface ProductPageProps {
   }>;
   searchParams: Promise<{
     state?: string;
+    requestId?: string;
   }>;
 }
 
@@ -42,7 +43,7 @@ export default async function ProductDetailPage({
   searchParams,
 }: ProductPageProps) {
   const { slug } = await params;
-  const { state } = await searchParams;
+  const { state, requestId } = await searchParams;
 
   const res = await getProductBySlug(slug, {
     state: state === "error" ? "error" : "default",
@@ -70,6 +71,7 @@ export default async function ProductDetailPage({
         <ProductDetailView
           product={product}
           relatedProducts={relatedProducts}
+          recommendationRequestId={requestId ?? null}
         />
       </Container>
     </AppShell>

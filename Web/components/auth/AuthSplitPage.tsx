@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * AuthSplitPage.tsx – Client wrapper để quản lý mode login ↔ register
- * trong layout split-card. Dùng cho /login và /register.
- *
- * URL-based routing vẫn được duy trì khi toggle mode,
- * hỗ trợ browser back/forward, và render animation trượt đôi đổi chỗ mượt mà.
- */
 
 import React, { useState, useEffect } from "react";
 import { AuthCard } from "@/components/auth/AuthCard";
@@ -22,7 +15,6 @@ interface AuthSplitPageProps {
 export function AuthSplitPage({ initialMode }: AuthSplitPageProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
-  // Đồng bộ với nút Back / Forward trên trình duyệt
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
@@ -39,7 +31,6 @@ export function AuthSplitPage({ initialMode }: AuthSplitPageProps) {
   const handleModeChange = (next: AuthMode) => {
     if (next === mode) return;
     setMode(next);
-    // Cập nhật URL không reload trang (shallow pushState để Back/Forward hoạt động)
     if (typeof window !== "undefined") {
       window.history.pushState(
         null,

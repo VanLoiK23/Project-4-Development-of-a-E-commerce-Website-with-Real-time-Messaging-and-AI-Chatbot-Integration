@@ -1,20 +1,5 @@
 "use client";
 
-/**
- * AuthCard.tsx – Split Card layout cho S10 (Login) & S11 (Register).
- *
- * Layout:
- *   Desktop (lg+): 2 cột 50/50 – Visual panel và Form panel.
- *   Mobile (<lg): Xếp dọc – strip trên, form bên dưới.
- *
- * Sliding Animation:
- *   Khi chuyển mode login ↔ register:
- *   - Visual Panel ở bên trái lướt nhẹ sang bên phải (translate-x-full).
- *   - Form Panel ở bên phải lướt nhẹ sang bên trái (-translate-x-full).
- *   - Hai bên đổi chỗ mượt mà với cubic-bezier curve.
- *   - Form bên trong crossfade sang Login/Register tương ứng.
- */
-
 import React, { useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,9 +7,7 @@ import { cn } from "@/lib/utils";
 import { AuthMode } from "@/types/auth";
 
 interface AuthCardProps {
-  /** Mode hiện tại – dùng để kiểm soát animation và layout */
   mode: AuthMode;
-  /** Callback khi người dùng bấm chuyển sang mode kia */
   onModeChange?: (mode: AuthMode) => void;
   loginForm?: React.ReactNode;
   registerForm?: React.ReactNode;
@@ -32,7 +15,6 @@ interface AuthCardProps {
   className?: string;
 }
 
-/** Nội dung minh hoạ thương mại điện tử cho từng chế độ */
 const VISUAL_CONTENT: Record<
   AuthMode,
   {
@@ -49,7 +31,7 @@ const VISUAL_CONTENT: Record<
     heading: "Chào mừng trở lại!",
     tagline:
       "Khám phá gợi ý smartphone cá nhân hóa dựa trên sở thích thực sự của bạn.",
-    badge: "🤖 AI Recommendation",
+    badge: "AI Recommendation",
     image: "/images/ecommerce-3d.jpg",
     imageAlt: "Thương mại điện tử - Mua sắm smartphone với AI",
     tagTop: "⚡ Flash Deal -30%",
@@ -59,11 +41,11 @@ const VISUAL_CONTENT: Record<
     heading: "Tham gia Phone Store",
     tagline:
       "Tạo tài khoản để nhận voucher mua sắm và theo dõi đơn hàng công nghệ độc quyền.",
-    badge: "🎁 Ưu đãi thành viên mới",
+    badge: "Ưu đãi thành viên mới",
     image: "/images/ecommerce-3d-2.jpg",
     imageAlt: "Thương mại điện tử - Ưu đãi smartphone độc quyền",
     tagTop: "🎁 Voucher 500k",
-    tagBottom: "🚀 Giao nhanh 2h",
+    tagBottom: "Giao nhanh 2h",
   },
 };
 
@@ -93,7 +75,6 @@ export function AuthCard({
         className
       )}
     >
-      {/* ── Visual Panel (trái khi login, lướt sang phải khi register trên desktop) ── */}
       <div
         className={cn(
           "relative hidden lg:flex lg:w-1/2 flex-col justify-between",
@@ -106,7 +87,6 @@ export function AuthCard({
         style={{ willChange: "transform" }}
         aria-hidden="true"
       >
-        {/* Background decorative ambient glow */}
         <div className="absolute inset-0 pointer-events-none select-none">
           <div
             className="absolute -top-24 -right-24 w-72 h-72 rounded-full"
@@ -151,9 +131,7 @@ export function AuthCard({
           </Link>
         </div>
 
-        {/* Central content with E-commerce visual showcase */}
         <div className="relative z-10 flex-1 flex flex-col justify-center py-6">
-          {/* E-commerce 3D Phone Shopping Image showcase */}
           <div className="relative w-full max-w-[280px] sm:max-w-[320px] mx-auto aspect-[4/3] rounded-2xl overflow-hidden border border-white/15 shadow-2xl group bg-black/20 my-auto">
             <Image
               src={visual.image}
@@ -163,22 +141,18 @@ export function AuthCard({
               className="object-cover transition-transform duration-700 group-hover:scale-105"
               priority
             />
-            {/* Ambient gradient overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-            {/* Floating Tag Top */}
             <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>{visual.tagTop}</span>
             </div>
 
-            {/* Floating Tag Bottom */}
             <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/90 backdrop-blur-md text-brand border border-white/20 shadow-lg">
               <span>{visual.tagBottom}</span>
             </div>
           </div>
 
-          {/* Text Info */}
           <div className="mt-5 text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-3 bg-white/10 text-white/90 border border-white/10 backdrop-blur-sm">
               {visual.badge}
@@ -193,7 +167,6 @@ export function AuthCard({
           </div>
         </div>
 
-        {/* Bottom switch CTA */}
         <div className="relative z-10 pt-2">
           {mode === "login" ? (
             <p className="text-sm text-white/70">
@@ -221,7 +194,6 @@ export function AuthCard({
         </div>
       </div>
 
-      {/* ── Form Panel (phải khi login, lướt sang trái khi register trên desktop) ── */}
       <div
         className={cn(
           "w-full lg:w-1/2 flex flex-col",
@@ -232,7 +204,6 @@ export function AuthCard({
         )}
         style={{ willChange: "transform" }}
       >
-        {/* Mobile visual strip (ẩn trên lg) */}
         <div className="lg:hidden bg-brand text-ink-inverse px-5 py-4 flex items-center justify-between">
           <Link
             href="/"
@@ -276,7 +247,6 @@ export function AuthCard({
           )}
         </div>
 
-        {/* Form content: login ngắn thì căn giữa với my-auto, register dài thì căn từ top để cuộn đầy đủ không bị tràn âm */}
         <div
           className={cn(
             "w-full p-6 sm:p-8",
@@ -285,7 +255,6 @@ export function AuthCard({
         >
           {loginForm || registerForm ? (
             <div className="relative w-full">
-              {/* Login form wrapper */}
               <div
                 className={cn(
                   "w-full transition-all duration-500 ease-in-out",
@@ -297,7 +266,6 @@ export function AuthCard({
                 {loginForm}
               </div>
 
-              {/* Register form wrapper */}
               <div
                 className={cn(
                   "w-full transition-all duration-500 ease-in-out",

@@ -36,9 +36,6 @@ export const COLLECTIONS: CollectionMeta[] = [
   },
 ];
 
-/**
- * Normalizes any collection string/alias to canonical CollectionKey
- */
 export function normalizeCollectionKey(input: string): CollectionKey | null {
   if (!input) return null;
   const normalized = input.trim().toLowerCase();
@@ -54,35 +51,24 @@ export function normalizeCollectionKey(input: string): CollectionKey | null {
   return null;
 }
 
-/**
- * Gets human-readable label for a collection key
- */
 export function getCollectionLabel(keyOrLabel: string): string {
   const key = normalizeCollectionKey(keyOrLabel);
   const found = COLLECTIONS.find((c) => c.key === key);
   return found ? found.label : keyOrLabel;
 }
 
-/**
- * Gets meta details for a collection key
- */
 export function getCollectionMeta(keyOrLabel: string): CollectionMeta | undefined {
   const key = normalizeCollectionKey(keyOrLabel);
   return COLLECTIONS.find((c) => c.key === key);
 }
 
-/**
- * Matches a product to a collection key with fallback
- */
 export function matchesCollection(product: Product, collectionKeyOrLabel: string): boolean {
   const key = normalizeCollectionKey(collectionKeyOrLabel);
   if (!key) return false;
 
-  // 1. Direct match on collections array or categoryType
   if (product.collections?.includes(key)) return true;
   if (product.categoryType?.toLowerCase() === key.toLowerCase()) return true;
 
-  // 2. Fallback matching rules to ensure every category always has products:
   switch (key) {
     case "flagship":
       return (

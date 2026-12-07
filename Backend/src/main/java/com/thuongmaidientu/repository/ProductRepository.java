@@ -274,4 +274,26 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>, J
 	@Query("SELECT p FROM ProductEntity p LEFT JOIN FETCH p.thuongHieu LEFT JOIN FETCH p.xuatXu "
 			+ "LEFT JOIN FETCH p.khuVucKho WHERE p.id = :id")
 	Optional<ProductEntity> findDetailById(@Param("id") Integer id);
+
+	@Query("""
+			SELECT DISTINCT p FROM ProductEntity p
+			LEFT JOIN FETCH p.thuongHieu
+			LEFT JOIN FETCH p.xuatXu
+			LEFT JOIN FETCH p.khuVucKho
+			LEFT JOIN FETCH p.listPhienBanSP
+			WHERE p.id IN :ids AND p.trash = 'active' AND p.status = 1
+			""")
+	List<ProductEntity> findRecommendationProductsByIds(@Param("ids") List<Integer> ids);
+
+	@Query("""
+			SELECT p FROM ProductEntity p
+			WHERE p.id IN :ids AND p.trash = 'active' AND p.status = 1
+			""")
+	List<ProductEntity> findRecommendationProductEntitiesByIds(@Param("ids") List<Integer> ids);
+
+	@Query("""
+			SELECT p FROM ProductEntity p
+			WHERE p.id = :id AND p.trash = 'active' AND p.status = 1
+			""")
+	Optional<ProductEntity> findActiveRecommendationProductById(@Param("id") Integer id);
 }

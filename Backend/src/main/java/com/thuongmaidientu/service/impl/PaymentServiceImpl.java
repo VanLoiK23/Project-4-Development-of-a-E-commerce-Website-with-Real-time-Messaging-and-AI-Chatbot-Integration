@@ -9,8 +9,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +44,7 @@ import com.thuongmaidientu.service.CTSanPhamService;
 import com.thuongmaidientu.service.EmailService;
 import com.thuongmaidientu.service.MomoService;
 import com.thuongmaidientu.service.PaymentService;
+import com.thuongmaidientu.service.RecommendationService;
 import com.thuongmaidientu.service.SystemConfigService;
 import com.thuongmaidientu.service.VNPayService;
 import com.thuongmaidientu.statusEnum.CartStatus;
@@ -74,6 +73,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final MomoService momoService;
     private final CartItemMapper cartItemMapper;
     private final PhieuXuatMapper phieuXuatMapper;
+
+    private final RecommendationService recommendationService;
 
     @Override
     @Transactional
@@ -241,6 +242,9 @@ public class PaymentServiceImpl implements PaymentService {
         if (isOnlinePayment) {
             paymentUrl = buildPaymentGatewayUrl(paymentMethod, savedOrder);
         } else {
+            //Ghi log phục vụ cho gợi ý
+            recommendationService.logPurchaseFromOrder(savedOrder);
+
             emailService.sendOrderConfirmationEmail(customer.getEmail(), savedOrder);
         }
 
@@ -275,6 +279,10 @@ public class PaymentServiceImpl implements PaymentService {
         if (isSuccess) {
             order.setStatusPayment(PaymentStatus.COMPLETED);
             phieuXuatRepository.saveAndFlush(order);
+
+            //Ghi log phục vụ cho gợi ý
+            recommendationService.logPurchaseFromOrder(order);
+
             emailService.sendOrderConfirmationEmail(order.getKhachHangMua().getEmail(), order);
         } else {
             cancelAndRestoreStock(order);

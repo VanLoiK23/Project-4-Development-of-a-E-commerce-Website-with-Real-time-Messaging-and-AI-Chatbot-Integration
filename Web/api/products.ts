@@ -34,9 +34,6 @@ interface FetchOptions {
   state?: "loading" | "error" | "default";
 }
 
-/**
- * Fetches paginated products and filter options from backend GET /api/products
- */
 export async function getProductsData(
   options: FetchOptions = {},
   filterState: ProductFilterState = {}
@@ -80,18 +77,12 @@ export async function getProductsData(
   }
 }
 
-/**
- * Helper to fetch a product page directly from client-side or server
- */
 export async function fetchProductsPage(
   filterState: ProductFilterState
 ): Promise<ApiResponse<ProductsData>> {
   return getProductsData({}, filterState);
 }
 
-/**
- * Maps ABSA aspect acronyms to friendly Vietnamese names
- */
 export function mapAspectName(code: string): string {
   if (!code) return "Tổng quan";
   const upper = code.trim().toUpperCase();
@@ -120,9 +111,6 @@ export function mapAspectName(code: string): string {
   }
 }
 
-/**
- * Maps sentiment value/code (e.g. 3 = POSITIVE, 2 = NEUTRAL, 1 = NEGATIVE)
- */
 export function mapSentiment(s: any): { sentiment: import("@/types/absa").SentimentType; label: string } {
   if (s === 3 || s === "3" || s === "POSITIVE" || s === "positive") {
     return { sentiment: "POSITIVE", label: "Tích cực" };
@@ -136,9 +124,6 @@ export function mapSentiment(s: any): { sentiment: import("@/types/absa").Sentim
   return { sentiment: "POSITIVE", label: "Tích cực" };
 }
 
-/**
- * Parses raw absaAspects json / object into ReviewAspectTag array
- */
 export function parseReviewAspects(rawAspects: any): ReviewAspectTag[] {
   if (!rawAspects) return [];
   try {
@@ -174,9 +159,6 @@ export function parseReviewAspects(rawAspects: any): ReviewAspectTag[] {
   return [];
 }
 
-/**
- * Transforms a raw comment/review item from backend to ProductReview
- */
 export function transformCommentItem(c: any, index: number = 0): ProductReview {
   const aspectTags = parseReviewAspects(c.absaAspects);
   const userName =
@@ -218,9 +200,6 @@ export function transformCommentItem(c: any, index: number = 0): ProductReview {
   };
 }
 
-/**
- * Transforms Backend ProductResponse into frontend ProductDetailData
- */
 export function transformProductDetail(res: any, slugFallback: string): ProductDetailData {
   const baseProduct = transformProductResponse(res);
   const id = String(res.id ?? baseProduct.id);
@@ -230,9 +209,9 @@ export function transformProductDetail(res: any, slugFallback: string): ProductD
   // Split comma-separated URLs: "http://...,http://..."
   let parsedImages: string[] = rawHinhAnh
     ? rawHinhAnh
-        .split(",")
-        .map((url: string) => url.trim())
-        .filter((url: string) => Boolean(url) && (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")))
+      .split(",")
+      .map((url: string) => url.trim())
+      .filter((url: string) => Boolean(url) && (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")))
     : [];
 
   if (parsedImages.length === 0) {
@@ -243,7 +222,6 @@ export function transformProductDetail(res: any, slugFallback: string): ProductD
     }
   }
 
-  // Parse raw variants matrix
   const rawVariantsList: any[] = Array.isArray(res.variants) ? res.variants : [];
   const rawVariants: ProductVariantDetail[] = rawVariantsList.map((v, index) => {
     const romLabel = v.romLabel || (v.rom ? `${v.rom} GB` : "256 GB");
@@ -278,7 +256,6 @@ export function transformProductDetail(res: any, slugFallback: string): ProductD
     };
   });
 
-  // Parse comments
   const rawComments: any[] = Array.isArray(res.listcomment) ? res.listcomment : [];
   const comments: ProductReview[] = rawComments.map((c, i) => transformCommentItem(c, i));
 
@@ -327,9 +304,6 @@ export function transformProductDetail(res: any, slugFallback: string): ProductD
   };
 }
 
-/**
- * Creates high-fidelity fallback template product details matching the user's design reference
- */
 export function createFallbackProductDetail(slug: string): ProductDetailData {
   const isSamsung = slug.includes("samsung") || slug.includes("s23") || slug.includes("s24");
   const isIphone = slug.includes("iphone") || slug.includes("apple");
@@ -608,7 +582,6 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
     };
   }
 
-  // Default iPhone / Flagship template (Matching Image 3: iPhone 18 Pro Max 256GB)
   return {
     id: "iphone-18-pro-max",
     slug: slug || "iphone-18-pro-max",
@@ -853,10 +826,6 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
   };
 }
 
-/**
- * Fetches product detail by slug from backend GET /api/products/{slug}
- * If backend fails or is unreachable, returns fallback template data smoothly.
- */
 export async function getProductBySlug(
   slug: string,
   options: FetchOptions = {}
@@ -880,9 +849,6 @@ export async function getProductBySlug(
   }
 }
 
-/**
- * Fetches related products for product detail page bottom section
- */
 export async function getRelatedProducts(
   currentSlug: string,
   brand?: string,
@@ -914,9 +880,6 @@ export interface AddToCartPayload {
   isWithoutCart: boolean;
 }
 
-/**
- * Calls backend POST /api/products/addToCart
- */
 export async function addToCartApi(
   payload: AddToCartPayload
 ): Promise<ApiResponse<{ message: string }>> {
@@ -970,9 +933,6 @@ export interface PaginatedReviewsData {
   size: number;
 }
 
-/**
- * Fetches paginated reviews for a product from GET /api/products/{slug}/reviews
- */
 export async function getProductReviews({
   slug,
   page = 1,
@@ -1000,8 +960,8 @@ export async function getProductReviews({
     const rawList: any[] = Array.isArray(data.content)
       ? data.content
       : Array.isArray(data)
-      ? data
-      : [];
+        ? data
+        : [];
 
     const reviews = rawList.map((item, idx) => transformCommentItem(item, idx));
 

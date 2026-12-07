@@ -50,6 +50,8 @@ public class SecurityConfig {
 										: new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+						.requestMatchers("/api/rec/**").authenticated()
+
 						.requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()

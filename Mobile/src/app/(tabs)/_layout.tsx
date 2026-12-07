@@ -9,6 +9,8 @@ import {
   User,
 } from "lucide-react-native";
 import { CustomerHeader } from "@/components/layout";
+import { CompareBar } from "@/components/product/CompareBar";
+import { useCart } from "@/context/CartContext";
 
 interface TabIconProps {
   focused: boolean;
@@ -65,99 +67,104 @@ function ActiveCircleTabIcon({
 
 export default function CustomerTabsLayout() {
   const insets = useSafeAreaInsets();
+  const { cartCount } = useCart();
 
   return (
-    <Tabs
-      screenOptions={{
-        header: () => <CustomerHeader />,
-        tabBarActiveTintColor: "#1E1E24",
-        tabBarInactiveTintColor: "#8E9099",
-        tabBarStyle: {
-          backgroundColor: "#FFFFFF",
-          borderTopColor: "#D8DCE2",
-          borderTopWidth: 1,
-          height: 64 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: Math.max(insets.bottom, 8),
-          overflow: "visible",
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          marginTop: 2,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Trang chủ",
-          tabBarIcon: ({ focused, color, size }) => (
-            <ActiveCircleTabIcon
-              focused={focused}
-              color={color}
-              size={size}
-              IconComponent={Home}
-            />
-          ),
+    <View className="flex-1">
+      <Tabs
+        screenOptions={{
+          header: () => <CustomerHeader cartCount={cartCount} />,
+          tabBarActiveTintColor: "#1E1E24",
+          tabBarInactiveTintColor: "#8E9099",
+          tabBarStyle: {
+            backgroundColor: "#FFFFFF",
+            borderTopColor: "#D8DCE2",
+            borderTopWidth: 1,
+            height: 64 + insets.bottom,
+            paddingTop: 6,
+            paddingBottom: Math.max(insets.bottom, 8),
+            overflow: "visible",
+          },
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: "600",
+            marginTop: 2,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="products"
-        options={{
-          title: "Sản phẩm",
-          tabBarIcon: ({ focused, color, size }) => (
-            <ActiveCircleTabIcon
-              focused={focused}
-              color={color}
-              size={size}
-              IconComponent={Smartphone}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="cart"
-        options={{
-          title: "Giỏ hàng",
-          tabBarIcon: ({ focused, color, size }) => (
-            <ActiveCircleTabIcon
-              focused={focused}
-              color={color}
-              size={size}
-              IconComponent={ShoppingCart}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: "Trợ lý AI",
-          tabBarIcon: ({ focused, color, size }) => (
-            <ActiveCircleTabIcon
-              focused={focused}
-              color={color}
-              size={size}
-              IconComponent={MessageSquare}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Tài khoản",
-          tabBarIcon: ({ focused, color, size }) => (
-            <ActiveCircleTabIcon
-              focused={focused}
-              color={color}
-              size={size}
-              IconComponent={User}
-            />
-          ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: "Trang chủ",
+            tabBarIcon: ({ focused, color, size }) => (
+              <ActiveCircleTabIcon
+                focused={focused}
+                color={color}
+                size={size}
+                IconComponent={Home}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="products"
+          options={{
+            title: "Sản phẩm",
+            tabBarIcon: ({ focused, color, size }) => (
+              <ActiveCircleTabIcon
+                focused={focused}
+                color={color}
+                size={size}
+                IconComponent={Smartphone}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="cart"
+          options={{
+            title: "Giỏ hàng",
+            tabBarIcon: ({ focused, color, size }) => (
+              <ActiveCircleTabIcon
+                focused={focused}
+                color={color}
+                size={size}
+                IconComponent={ShoppingCart}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="chat"
+          options={{
+            title: "Trợ lý AI",
+            tabBarIcon: ({ focused, color, size }) => (
+              <ActiveCircleTabIcon
+                focused={focused}
+                color={color}
+                size={size}
+                IconComponent={MessageSquare}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: "Tài khoản",
+            tabBarIcon: ({ focused, color, size }) => (
+              <ActiveCircleTabIcon
+                focused={focused}
+                color={color}
+                size={size}
+                IconComponent={User}
+              />
+            ),
+          }}
+        />
+      </Tabs>
+
+      <CompareBar bottomOffset={64 + insets.bottom + 8} />
+    </View>
   );
 }
