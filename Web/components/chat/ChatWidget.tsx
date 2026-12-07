@@ -57,9 +57,6 @@ export function ChatWidget() {
   const messageEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const aiChatUrl =
-    process.env.NEXT_PUBLIC_AI_CHAT_URL ?? "http://localhost:8000/chat";
-
   // Focus input và xử lý phím Escape
   useEffect(() => {
     if (!isOpen) return;
@@ -107,7 +104,7 @@ export function ChatWidget() {
     setIsSending(true);
 
     try {
-      const response = await fetch(aiChatUrl, {
+      const response = await fetch("/api/chatbot/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -117,7 +114,15 @@ export function ChatWidget() {
         }),
       });
 
-      const responseBody: unknown = await response.json();
+      let responseBody: unknown = null;
+
+      try {
+        responseBody = await response.json();
+      } catch (error) {
+        if (response.ok || !(error instanceof SyntaxError)) {
+          throw error;
+        }
+      }
 
       const payload: {
         answer?: unknown;
