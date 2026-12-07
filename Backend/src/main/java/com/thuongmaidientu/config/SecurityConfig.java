@@ -34,7 +34,7 @@ public class SecurityConfig {
 	private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
 	private final OAuth2AuthenticationFailureHandler oAuth2AuthenticationFailureHandler;
 
-	@Value("${app.cors.allowed-origins:http://localhost,http://localhost:80,http://localhost:3000}")
+	@Value("${app.cors.allowed-origins:http://localhost,http://localhost:80,http://localhost:3000,http://localhost:8081,http://127.0.0.1:8081}")
 	private String allowedOrigins;
 
 	@Bean
@@ -56,6 +56,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/slide/**").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/chatbot/chat").permitAll()
 
 						.requestMatchers(HttpMethod.GET, "/api/payments/vnpay/ipn").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/payments/momo/ipn").permitAll()

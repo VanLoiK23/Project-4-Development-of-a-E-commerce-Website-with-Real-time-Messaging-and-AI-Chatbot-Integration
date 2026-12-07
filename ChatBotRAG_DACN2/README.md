@@ -54,7 +54,19 @@ cd .\langchain_Chatbot
 C:\cbvenv\Scripts\python.exe -m uvicorn main3:app --host 127.0.0.1 --port 8000
 ```
 
-Giữ cửa sổ PowerShell đang chạy. Nhấn `Ctrl+C` để dừng server.
+Giữ cửa sổ PowerShell đang chạy. Nhấn `Ctrl+C` để dừng server. Nếu Spring Boot
+chạy trong Docker Compose và gọi qua `host.docker.internal`, hãy bind FastAPI
+trên giao diện mạng của máy:
+
+```powershell
+C:\cbvenv\Scripts\python.exe -m uvicorn main3:app --host 0.0.0.0 --port 8000
+```
+
+Spring Boot gọi FastAPI qua `RAG_API_BASE_URL` (mặc định
+`http://localhost:8000`). Khi chạy bằng Docker Compose, có thể ghi đè biến này
+trong file `.env` ở thư mục gốc. Frontend gửi câu hỏi tới
+`POST /api/chatbot/chat` của Spring Boot; Spring Boot chuyển tiếp nguyên câu hỏi
+đến `POST /chat` của FastAPI và trả lại `answer` cùng `context`.
 
 ## 5. Kiểm tra
 

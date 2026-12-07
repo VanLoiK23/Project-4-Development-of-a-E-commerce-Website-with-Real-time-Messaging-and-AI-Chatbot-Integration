@@ -8,6 +8,7 @@ export interface AuthTextFieldProps extends TextInputProps {
   error?: string | null;
   required?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   containerClassName?: string;
 }
 
@@ -21,6 +22,7 @@ export const AuthTextField = forwardRef<AuthTextFieldRef, AuthTextFieldProps>(
       error,
       required = false,
       disabled = false,
+      readOnly = false,
       containerClassName = "",
       className = "",
       onFocus,
@@ -30,10 +32,11 @@ export const AuthTextField = forwardRef<AuthTextFieldRef, AuthTextFieldProps>(
     ref
   ) {
     const [isFocused, setIsFocused] = useState(false);
+    const isEditable = !disabled && !readOnly;
 
     const borderClass = error
       ? "border-danger"
-      : isFocused
+      : isFocused && isEditable
         ? "border-brand"
         : "border-line";
 
@@ -48,7 +51,7 @@ export const AuthTextField = forwardRef<AuthTextFieldRef, AuthTextFieldProps>(
 
         <TextInput
           ref={ref}
-          editable={!disabled}
+          editable={isEditable}
           placeholderTextColor="#6B6E78"
           onFocus={(e) => {
             setIsFocused(true);
