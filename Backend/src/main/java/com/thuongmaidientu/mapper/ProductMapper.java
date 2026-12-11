@@ -69,6 +69,7 @@ public abstract class ProductMapper {
         return toResponse(entity, itemFeatures, null);
     }
 
+    @Mapping(target = "listcomment", ignore = true)
     public ProductResponse toResponse(
             ProductEntity entity,
             List<ProductItemFeatureEntity> itemFeatures, Integer preferredVariantId) {

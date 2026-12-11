@@ -20,6 +20,7 @@ import {
 import { CustomerFooter } from "@/components/layout";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
 import { useCompare } from "@/context/CompareContext";
 import { HomeData, Recommendation } from "@/types/home";
 
@@ -51,6 +52,8 @@ function HomeLoadingFallback() {
   );
 }
 
+const EMPTY_RECS: Recommendation[] = [];
+
 export default function HomeScreen() {
   const params = useLocalSearchParams<{ profile?: string; state?: string }>();
   const profile: "ready" | "cold" =
@@ -65,7 +68,13 @@ export default function HomeScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const { auth, isAppLoading } = useAuth();
   const { items: compareItems, isCollapsed: compareCollapsed } = useCompare();
+
+  const isEligibleForRecs =
+    !isAppLoading &&
+    auth.isAuthenticated &&
+    auth.user?.role?.toUpperCase() !== "ADMIN";
 
   const compareBottomPadding =
     compareItems.length > 0 ? (compareCollapsed ? 64 : 184) : 0;
@@ -82,7 +91,9 @@ export default function HomeScreen() {
       try {
         const [homeRes, recRes] = await Promise.all([
           getHomeData({ state: stateParam, profile }),
-          getRecommendations({ state: stateParam, profile }),
+          isEligibleForRecs
+            ? getRecommendations({ state: stateParam, profile })
+            : Promise.resolve({ ok: true as const, data: [] as Recommendation[] }),
         ]);
 
         if (!homeRes.ok) {
@@ -101,12 +112,25 @@ export default function HomeScreen() {
         setIsRefreshing(false);
       }
     },
-    [stateParam, profile]
+    [stateParam, profile, isEligibleForRecs]
   );
 
   useEffect(() => {
-    void loadHome(false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadHome(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadHome]);
+
+  const visibleRecommendations =
+    isEligibleForRecs && recommendations.length > 0
+      ? recommendations
+      : EMPTY_RECS;
 
   const handleRefresh = useCallback(() => {
     void loadHome(true);
@@ -148,17 +172,17 @@ export default function HomeScreen() {
             filterOptions={homeData.filterOptions}
           />
 
-          {/* Recommendation Rail */}
           <ForYouSection
-            recommendations={recommendations}
+            recommendations={visibleRecommendations}
             profile={profile}
+            skipClientFetch // Báo cho ForYouSection không tự fetch lại vì HomeScreen đã load rồi
           />
 
           <CollectionsSection collections={homeData.collections} />
 
           <AbsaHighlightsSection aspectLeaders={homeData.aspectLeaders} />
 
-          <LatestPostsSection posts={homeData.posts} />
+          {/* <LatestPostsSection posts={homeData.posts} /> */}
         </View>
       )}
 

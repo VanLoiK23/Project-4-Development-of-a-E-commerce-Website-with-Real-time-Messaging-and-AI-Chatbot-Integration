@@ -2,17 +2,31 @@ package com.thuongmaidientu.service;
 
 import java.util.List;
 
-import com.thuongmaidientu.dto.ChatMessageDTO;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.thuongmaidientu.dto.ChatPrincipal;
+import com.thuongmaidientu.dto.request.ChatMessageRequest;
+import com.thuongmaidientu.dto.response.ChatConversationResponse;
+import com.thuongmaidientu.dto.response.ChatMessageResponse;
 
 public interface ChatMessageService {
 
-	public Boolean saveMessage(ChatMessageDTO msg);
+	ChatMessageResponse buildMessage(ChatPrincipal sender, ChatMessageRequest request);
 
-	public List<ChatMessageDTO> getAllMessages();
+	ChatMessageResponse save(ChatMessageResponse message);
 
-	public List<ChatMessageDTO> getMessagesBetween(String userA, String userB);
-	
-	public Integer getQuantityClientChat();
-	
-	public void deleteMsgClient(String clientId);
+	// Khách hàng 
+
+	List<ChatMessageResponse> getMyHistory(String email, Long beforeId, int limit);
+
+	// Admin
+
+	List<ChatConversationResponse> getConversations(int limit);
+
+	List<ChatMessageResponse> getConversationMessages(String clientId, Long beforeId, int limit);
+
+	void deleteConversation(String clientId);
+
+	Integer getQuantityClientChat();
+
 }

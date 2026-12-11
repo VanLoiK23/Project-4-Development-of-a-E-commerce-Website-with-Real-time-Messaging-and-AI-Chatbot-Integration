@@ -19,9 +19,14 @@ import {
 import { AspectScorePill } from "@/components/absa/AspectScorePill";
 import { PriceBlock } from "@/components/product/PriceBlock";
 import { MatchScoreBadge } from "@/components/recommendation/MatchScoreBadge";
+import {
+  logRecommendationEvent,
+  normalizeRecRequestId,
+} from "@/api/recommendation";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useCompare } from "@/context/CompareContext";
+import { useFavorites } from "@/hooks/use-favorites";
 import { saveBuyNowItem } from "@/lib/checkout-storage";
 import { formatSoldCount } from "@/lib/formatters";
 import { resolveMediaUrl } from "@/lib/media";
@@ -30,6 +35,7 @@ import { ColorSwatch, Product, StorageVariant } from "@/types/product";
 export interface ProductCardProps {
   product: Product;
   matchPercent?: number;
+  requestId?: string | null;
   className?: string;
   onAddToCart?: (
     product: Product,
@@ -46,6 +52,7 @@ export interface ProductCardProps {
 export function ProductCard({
   product,
   matchPercent,
+  requestId,
   className = "",
   onAddToCart,
   onBuyNow,
@@ -54,6 +61,9 @@ export function ProductCard({
   const { auth } = useAuth();
   const { addToCart } = useCart();
   const { isInCompare, addToCompare } = useCompare();
+  const { isFavorite, toggleFavorite } = useFavorites();
+
+  const normalizedRequestId = normalizeRecRequestId(requestId);
 
   const defaultVariant: StorageVariant = product.variants[0] || {
     id: "default",
@@ -70,7 +80,7 @@ export function ProductCard({
   const [selectedColor, setSelectedColor] = useState<ColorSwatch | undefined>(
     defaultVariant.colors[0]
   );
-  const [isFavorited, setIsFavorited] = useState(false);
+  const isFavorited = isFavorite(product.id);
   const isCompared = isInCompare(product.id);
   const [imgError, setImgError] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -89,7 +99,28 @@ export function ProductCard({
   };
 
   const navigateToDetail = () => {
-    router.push(`/products/${product.slug}` as any);
+    router.push({
+      pathname: "/products/[slug]",
+      params: normalizedRequestId
+        ? { slug: product.slug, requestId: normalizedRequestId }
+        : { slug: product.slug },
+    } as any);
+  };
+
+  const handleToggleFavorite = () => {
+    if (!auth.isAuthenticated) return;
+
+    const wasFavorited = isFavorited;
+    const nextSaved = toggleFavorite(product.id);
+    if (!wasFavorited && nextSaved) {
+      void logRecommendationEvent({
+        idSp: product.id,
+        event: "save",
+        requestId: normalizedRequestId,
+        isAuthenticated: auth.isAuthenticated,
+        userRole: auth.user?.role,
+      });
+    }
   };
 
   const handleSelectVariant = (variant: StorageVariant) => {
@@ -123,6 +154,13 @@ export function ProductCard({
       if (res.ok) {
         setIsAdded(true);
         setTimeout(() => setIsAdded(false), 2000);
+        void logRecommendationEvent({
+          idSp: product.id,
+          event: "add_to_cart",
+          requestId: normalizedRequestId,
+          isAuthenticated: auth.isAuthenticated,
+          userRole: auth.user?.role,
+        });
         onAddToCart?.(product, selectedVariant, selectedColor);
       } else {
         Alert.alert(
@@ -189,7 +227,6 @@ export function ProductCard({
     <View
       className={`bg-surface border border-line rounded-xl overflow-hidden flex-col ${className}`}
     >
-      {/* Top Overlay Row */}
       <View className="flex-row items-center justify-between px-2.5 pt-2.5">
         <View className="flex-1 mr-1">
           {matchPercent !== undefined && matchPercent > 0 ? (
@@ -197,27 +234,30 @@ export function ProductCard({
           ) : null}
         </View>
 
-        <Pressable
-          onPress={() => setIsFavorited((prev) => !prev)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={
-            isFavorited
-              ? `Bỏ lưu sản phẩm ${product.name}`
-              : `Lưu sản phẩm ${product.name}`
-          }
-          className={`w-8 h-8 rounded-full items-center justify-center border ${
-            isFavorited
-              ? "bg-danger-soft border-danger/20"
-              : "bg-surface border-line/70"
-          }`}
-        >
-          <Heart
-            size={15}
-            color={isFavorited ? "#B91C1C" : "#6B6E78"}
-            fill={isFavorited ? "#B91C1C" : "transparent"}
-          />
-        </Pressable>
+        {auth.isAuthenticated ? (
+          <Pressable
+            onPress={handleToggleFavorite}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFavorited }}
+            accessibilityLabel={
+              isFavorited
+                ? `Bỏ lưu sản phẩm ${product.name}`
+                : `Lưu sản phẩm ${product.name}`
+            }
+            className={`w-8 h-8 rounded-full items-center justify-center border ${
+              isFavorited
+                ? "bg-danger-soft border-danger/20"
+                : "bg-surface border-line/70"
+            }`}
+          >
+            <Heart
+              size={15}
+              color={isFavorited ? "#B91C1C" : "#6B6E78"}
+              fill={isFavorited ? "#B91C1C" : "transparent"}
+            />
+          </Pressable>
+        ) : null}
       </View>
 
       <Pressable
@@ -330,7 +370,6 @@ export function ProductCard({
           </View>
         ) : null}
 
-        {/* Price */}
         <PriceBlock
           price={selectedVariant.price}
           originalPrice={selectedVariant.originalPrice}

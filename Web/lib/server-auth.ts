@@ -22,7 +22,6 @@ function normalizeCookieToken(raw?: string | null): string | null {
   try {
     value = decodeURIComponent(value).trim();
   } catch {
-    // Keep original trimmed value if malformed URI sequence
   }
 
   if (!value || value === "undefined" || value === "null") {

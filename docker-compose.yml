@@ -71,8 +71,12 @@ services:
       PAYMENT_PENDING_EXPIRE_JOB_MS: ${PAYMENT_PENDING_EXPIRE_JOB_MS:-60000}
       TZ: Asia/Ho_Chi_Minh
       JAVA_TOOL_OPTIONS: "-Duser.timezone=Asia/Ho_Chi_Minh -XX:MaxRAMPercentage=75"
+
+      REC_SERVICE_URL: http://host.docker.internal:8000
     ports:
       - "${BACKEND_PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # ns host.docker.internal là địa chỉ ip máy host dockerp do
     networks:
       - phone-network
 

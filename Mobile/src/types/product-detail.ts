@@ -41,6 +41,11 @@ export interface ProductReview {
   aspects: ReviewAspectTag[];
 }
 
+export interface ProductRatingSumary {
+  rate: number,
+  number: number
+}
+
 export interface ProductDetailData extends Product {
   hinhAnh: string;
   images: string[];
@@ -49,7 +54,9 @@ export interface ProductDetailData extends Product {
   detail?: string;
   diemTrungBinhSao: number;
   tongSao?: number;
-  comments: ProductReview[];
+  // comments: ProductReview[];
+  ratingSumary: ProductRatingSumary[];
+
   stockQuantity?: number;
   highlights?: string[];
   os?: string;

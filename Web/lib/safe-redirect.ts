@@ -1,7 +1,3 @@
-/**
- * Sanitize redirect URLs to prevent open-redirect vulnerabilities.
- * Only allows internal paths that start with a single "/" and not "//".
- */
 export function getSafeRedirectUrl(url?: string | null, fallback = "/"): string {
   if (!url) return fallback;
   const trimmed = url.trim();
@@ -16,10 +12,6 @@ function isAdminRoute(path: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-/**
- * Resolve post-login destination based on user role and optional safe `next` URL.
- * Admin users always land in `/admin` (or a requested `/admin/*` subpath).
- */
 export function getPostLoginRedirectUrl(
   role?: string | null,
   rawNextUrl?: string | null

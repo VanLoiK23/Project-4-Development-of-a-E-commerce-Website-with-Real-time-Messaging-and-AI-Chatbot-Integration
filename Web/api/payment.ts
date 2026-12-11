@@ -26,10 +26,6 @@ function extractPaymentError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-/**
- * Lấy thông tin giao hàng gần nhất để điền sẵn ở form Checkout.
- * GET /api/payments/checkout/info
- */
 export async function fetchCheckoutInfoApi(): Promise<
   ApiResponse<ShippingInfoResponse | null>
 > {
@@ -54,10 +50,6 @@ export async function fetchCheckoutInfoApi(): Promise<
   }
 }
 
-/**
- * Lấy danh sách mã giảm giá đang hoạt động cho Checkout.
- * GET /api/payments/checkout/discounts
- */
 export async function fetchCheckoutDiscountsApi(): Promise<
   ApiResponse<DiscountItem[]>
 > {
@@ -79,10 +71,6 @@ export async function fetchCheckoutDiscountsApi(): Promise<
   }
 }
 
-/**
- * Gửi yêu cầu đặt hàng và khởi tạo thanh toán (COD / MoMo / VNPay).
- * POST /api/payments/checkout
- */
 export async function submitCheckoutApi(
   payload: CheckoutRequestPayload
 ): Promise<ApiResponse<CheckoutResultResponse>> {
@@ -108,10 +96,6 @@ export async function submitCheckoutApi(
   }
 }
 
-/**
- * Lấy trạng thái đơn hàng thực tế từ DB theo codeCart.
- * GET /api/payments/orders/code/{codeCart}/status
- */
 export async function fetchOrderStatusByCodeApi(
   codeCart: string
 ): Promise<ApiResponse<OrderStatusResponse>> {

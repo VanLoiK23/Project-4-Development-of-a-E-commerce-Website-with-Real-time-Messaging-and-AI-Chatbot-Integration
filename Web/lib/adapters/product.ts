@@ -68,6 +68,7 @@ export function transformProductResponse(res: any): Product {
   const inStock = Boolean(
     res.inStock ?? (res.stockQuantity !== undefined ? res.stockQuantity > 0 : true)
   );
+  const ratingSumary = res.ratingSumary ?? [];
 
   const collections: string[] = Array.isArray(res.collections)
     ? res.collections
@@ -172,6 +173,7 @@ export function transformProductResponse(res: any): Product {
     originalPrice,
     discountPercent,
     soldCount,
+    ratingSumary,
     keySpecs,
     specsFilter: res.specsFilter || {},
     absaOverall,

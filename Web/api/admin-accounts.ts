@@ -17,11 +17,6 @@ export type AdminApiResponse<T> =
       fieldErrors?: Record<string, string>;
     };
 
-/**
- * Normalizes Spring Data `PagedModel<T>` JSON output:
- * { content: T[], page: { size, number, totalElements, totalPages } }
- * Also gracefully handles flat `Page<T>` responses if encountered.
- */
 function normalizePagedModel<T>(
   raw: unknown,
   fallbackPage = 0,
@@ -76,10 +71,6 @@ function normalizePagedModel<T>(
   return { content, page };
 }
 
-/**
- * Extracts Spring `ErrorResponse<T>` errors rejected by `axios.customize.ts`.
- * `message` can be either a string or a field->error map from `MethodArgumentNotValidException`.
- */
 function extractAdminApiError(
   err: unknown,
   fallback: string

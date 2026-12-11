@@ -3,8 +3,8 @@ import { FILTER_OPTIONS } from "@/constants/filters";
 import {
   buildAspectLeaders,
   transformProductPage,
-  transformProductResponse,
 } from "@/lib/adapters/product";
+import { fetchPersonalizedRecommendations } from "@/api/recommendation";
 import { HomeData, Post, Recommendation, SlideItem } from "@/types/home";
 import { Product } from "@/types/product";
 
@@ -173,39 +173,5 @@ export async function getRecommendations(
     };
   }
 
-  try {
-    const data = await axiosGet<any>("products/recommend");
-
-    const rawList = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.content)
-        ? data.content
-        : [];
-
-    const recommendations: Recommendation[] = rawList.map((item: any) => {
-      const prodData = item.product || item;
-      return {
-        product: transformProductResponse(prodData),
-        matchPercent: Number(item.matchPercent || 92),
-        reasons: Array.isArray(item.reasons)
-          ? item.reasons
-          : [
-              {
-                aspectKey: "overall",
-                text: "Được AI chọn lọc phù hợp với nhu cầu",
-              },
-            ],
-      };
-    });
-
-    return {
-      ok: true,
-      data: recommendations,
-    };
-  } catch {
-    return {
-      ok: true,
-      data: [],
-    };
-  }
+  return await fetchPersonalizedRecommendations(8);
 }

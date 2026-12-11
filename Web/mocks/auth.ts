@@ -1,7 +1,3 @@
-/**
- * CHỈ LÀ DỮ LIỆU MOCK / FOR MOCK PURPOSES ONLY
- * Giả lập các tình huống xác thực để kiểm thử giao diện theo quy ước AGENTS.md.
- */
 
 export const MOCK_ACCOUNTS = {
   // Đăng nhập thành công

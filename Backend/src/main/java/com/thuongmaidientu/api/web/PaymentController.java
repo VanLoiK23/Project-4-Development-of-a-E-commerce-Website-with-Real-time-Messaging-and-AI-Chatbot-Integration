@@ -14,6 +14,8 @@ import com.thuongmaidientu.service.VNPayService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,10 +29,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
+@Slf4j
 public class PaymentController {
 
     private final PaymentService paymentService;
-    private final PhieuXuatRepository phieuXuatRepository;
     private final VNPayService vnPayService;
     private final MomoService momoService;
     private final ThongTinGiaoHangService thongTinGiaoHangService;
@@ -64,6 +66,7 @@ public class PaymentController {
         if (!vnPayService.verifyIpnSignature(params)) {
             return ResponseEntity.ok(Map.of("RspCode", "97", "Message", "Invalid Checksum"));
         }
+        log.info("Momo result handling @@:", params);
 
         String txnRef = params.get("vnp_TxnRef");
         String responseCode = params.get("vnp_ResponseCode");
@@ -77,7 +80,11 @@ public class PaymentController {
 
     @PostMapping("/momo/ipn")
     public ResponseEntity<Map<String, String>> momoIpn(@RequestBody Map<String, Object> payload) {
+        log.info("Momo result handling @@:", payload);
+
         if (!momoService.verifyIpnSignature(payload)) {
+            log.error("Invalid signature");
+
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid signature"));
         }
 

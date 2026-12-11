@@ -32,7 +32,7 @@ export type FeatureKey =
   | "stereoSpeaker";
 
 export const FILTER_OPTIONS: FilterOptions = {
-  brands: ["SAMSUNG", "iPhone", "Xiaomi", "OPPO", "vivo", "realme", "Google", "ASUS", "NOTHING"],
+  brands: ["SAMSUNG", "Apple", "Xiaomi", "OPPO", "vivo", "realme", "Google", "ASUS", "NOTHING"],
 
   pricePresets: [
     { id: "under-2m", label: "Dưới 2 triệu", min: 0, max: 2000000 },

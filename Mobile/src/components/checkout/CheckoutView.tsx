@@ -9,8 +9,6 @@ import React, {
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -19,10 +17,8 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as WebBrowser from "expo-web-browser";
 import {
   AlertCircle,
-  ExternalLink,
   Lock,
   LogIn,
   ShoppingBag,
@@ -152,11 +148,7 @@ export function CheckoutView() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [redirectingGateway, setRedirectingGateway] = useState<{
-    url: string;
-    codeCart: string;
-    method: PaymentMethod;
-  } | null>(null);
+  const [isNavigatingToGateway, setIsNavigatingToGateway] = useState(false);
 
   const hasLoadedRef = useRef(false);
   const submitLockRef = useRef(false);
@@ -166,7 +158,6 @@ export function CheckoutView() {
     {}
   );
 
-  // Resolve Buy Now item from route params and/or AsyncStorage (or product API fallback)
   useEffect(() => {
     if (!isDirectMode) {
       setBuyNowItem(null);
@@ -434,18 +425,6 @@ export function CheckoutView() {
     []
   );
 
-  const openPaymentUrl = useCallback(async (url: string) => {
-    try {
-      await WebBrowser.openBrowserAsync(url);
-    } catch {
-      try {
-        await Linking.openURL(url);
-      } catch {
-        // User can still reopen from PaymentResultView
-      }
-    }
-  }, []);
-
   const handleSubmit = async () => {
     if (submitLockRef.current || isSubmitting) return;
     if (isDirectMode) {
@@ -584,19 +563,12 @@ export function CheckoutView() {
       }
 
       if (data.paymentUrl) {
+        setIsNavigatingToGateway(true);
         await savePendingOrderSnapshot(snapshot);
-        setRedirectingGateway({
-          url: data.paymentUrl,
-          codeCart: data.codeCart,
-          method: snapshot.paymentMethod,
-        });
-
-        await openPaymentUrl(data.paymentUrl);
-
-        setRedirectingGateway(null);
         router.replace({
-          pathname: "/payment/result" as never,
+          pathname: "/payment/gateway" as never,
           params: {
+            paymentUrl: data.paymentUrl,
             codeCart: data.codeCart || "",
             method: snapshot.paymentMethod,
           },
@@ -726,7 +698,7 @@ export function CheckoutView() {
   }
 
   // 3. Empty state
-  if (items.length === 0 && !redirectingGateway) {
+  if (items.length === 0 && !isNavigatingToGateway) {
     return (
       <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-canvas">
         <CheckoutHeader
@@ -886,53 +858,6 @@ export function CheckoutView() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-
-      {/* Redirecting modal for MoMo / VNPay */}
-      <Modal
-        visible={Boolean(redirectingGateway)}
-        transparent
-        animationType="fade"
-      >
-        <View className="flex-1 items-center justify-center bg-ink/55 px-4">
-          <View className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 items-center gap-4">
-            <View className="w-14 h-14 rounded-full bg-tech-soft items-center justify-center">
-              <ActivityIndicator size="large" color="#0284C7" />
-            </View>
-
-            <View className="items-center gap-1.5">
-              <Text className="text-lg font-bold text-ink text-center">
-                Đang mở cổng thanh toán...
-              </Text>
-              {redirectingGateway ? (
-                <Text className="text-sm text-ink-2 text-center leading-5">
-                  Đơn hàng{" "}
-                  <Text className="font-mono font-semibold text-ink">
-                    {redirectingGateway.codeCart}
-                  </Text>{" "}
-                  đã được khởi tạo. Vui lòng hoàn tất thanh toán qua{" "}
-                  <Text className="font-semibold text-tech">
-                    {redirectingGateway.method}
-                  </Text>{" "}
-                  trong vòng 15 phút.
-                </Text>
-              ) : null}
-            </View>
-
-            {redirectingGateway ? (
-              <Pressable
-                onPress={() => void openPaymentUrl(redirectingGateway.url)}
-                accessibilityRole="button"
-                className="min-h-[44px] w-full rounded-xl bg-tech px-4 py-2.5 flex-row items-center justify-center gap-2 active:bg-tech-hover"
-              >
-                <Text className="text-sm font-bold text-ink-inverse">
-                  Mở lại cổng thanh toán
-                </Text>
-                <ExternalLink size={15} color="#FFFFFF" />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

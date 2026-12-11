@@ -1,11 +1,15 @@
 package com.thuongmaidientu.api.web;
 
+import java.security.Principal;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -27,7 +31,9 @@ import com.thuongmaidientu.dto.response.MessageResponse;
 import com.thuongmaidientu.entity.UserEntity;
 import com.thuongmaidientu.service.AuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -50,11 +56,41 @@ public class AuthController {
 		return ResponseEntity.ok(authService.exchangeGoogleLoginCode(request.getCode(), response));
 	}
 
+	@PostMapping("/push-token")
+	public ResponseEntity<?> savePushToken(
+			@RequestBody Map<String, String> body,
+			Authentication authentication) {
+		authService.savePushToken(body, currentUser(authentication));
+
+		return ResponseEntity.ok(Map.of("message", "Đã lưu push token"));
+	}
+
+	@DeleteMapping("/push-token")
+	public ResponseEntity<?> removePushToken(Authentication authentication) {
+		authService.deletePushTokenByEmail(currentUser(authentication));
+
+		return ResponseEntity.ok().build();
+	}
+
+	// @PostMapping("/logout")
+	// public ResponseEntity<MessageResponse> logout(
+	// @CookieValue(name = "refresh_token", required = false) String refreshToken,
+	// HttpServletResponse response) {
+
+	// authService.logout(refreshToken, response);
+	// return ResponseEntity.ok(MessageResponse.builder().message("Đăng xuất thành
+	// công").build());
+	// }
+
 	@PostMapping("/logout")
 	public ResponseEntity<MessageResponse> logout(
-			@CookieValue(name = "refresh_token", required = false) String refreshToken, HttpServletResponse response) {
-
+			@CookieValue(name = "refresh_token", required = false) String refreshToken,
+			HttpServletRequest request, HttpServletResponse response) {
 		authService.logout(refreshToken, response);
+		HttpSession s = request.getSession(false);
+		if (s != null)
+			s.invalidate();
+		SecurityContextHolder.clearContext();
 		return ResponseEntity.ok(MessageResponse.builder().message("Đăng xuất thành công").build());
 	}
 

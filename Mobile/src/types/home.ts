@@ -10,6 +10,7 @@ export interface Recommendation {
   product: Product;
   matchPercent: number;
   reasons: RecommendationReason[];
+  requestId?: string;
 }
 
 export interface Post {

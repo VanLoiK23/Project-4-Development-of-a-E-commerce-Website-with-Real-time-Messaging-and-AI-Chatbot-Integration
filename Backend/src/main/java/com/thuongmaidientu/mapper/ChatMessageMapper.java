@@ -1,20 +1,20 @@
 package com.thuongmaidientu.mapper;
 
-import org.mapstruct.Mapper;
+import java.util.List;
 
-import com.thuongmaidientu.dto.ChatMessageDTO;
-import com.thuongmaidientu.dto.request.ChatMessageRequest;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
 import com.thuongmaidientu.dto.response.ChatMessageResponse;
 import com.thuongmaidientu.entity.ChatMessageEntity;
 
 @Mapper(componentModel = "spring")
 public interface ChatMessageMapper {
+    @Mapping(target = "id", ignore = true)
+    ChatMessageEntity toEntity(ChatMessageResponse response);
 
-    ChatMessageEntity toEntity(ChatMessageRequest request);
-
+    @Mapping(target = "clientMessageId", ignore = true)
     ChatMessageResponse toResponse(ChatMessageEntity entity);
 
-    ChatMessageDTO toDTO(ChatMessageEntity entity);
-
-    ChatMessageEntity toEntity(ChatMessageDTO dto);
+    List<ChatMessageResponse> toResponses(List<ChatMessageEntity> entities);
 }

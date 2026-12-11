@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
@@ -25,7 +27,7 @@ import {
   resolveAdminRouteMeta,
   type AdminNavItem,
 } from "@/components/admin/admin-navigation";
-import { AdminSupportChatWidget } from "@/components/admin/AdminSupportChatWidget";
+import { AdminSupportChatWidget } from "@/components/admin/chat/AdminChatView";
 
 export interface AdminShellProps {
   children: React.ReactNode;
@@ -36,16 +38,28 @@ export function AdminShell({ children }: AdminShellProps) {
   const router = useRouter();
   const { auth, logout } = useAuth();
 
+  // Trạng thái thu gọn thủ công của sidebar ở các trang khác.
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Trang chat luôn tự động thu gọn sidebar.
+  const isChatPage = pathname === "/admin/chat";
+
+  // Trạng thái thực tế của sidebar trên desktop.
+  const isSidebarCollapsed = isChatPage || isCollapsed;
+
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const isInAttributesRoute = pathname.startsWith("/admin/attributes");
-  const [isAttributesOpen, setIsAttributesOpen] = useState(isInAttributesRoute);
+  const [isAttributesOpen, setIsAttributesOpen] = useState(
+    isInAttributesRoute
+  );
 
   const [prevPathname, setPrevPathname] = useState(pathname);
+
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setIsMobileOpen(false);
+
     if (pathname.startsWith("/admin/attributes")) {
       setIsAttributesOpen(true);
     }
@@ -68,6 +82,7 @@ export function AdminShell({ children }: AdminShellProps) {
     };
 
     window.addEventListener("keydown", handleKeyDown);
+
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
@@ -77,7 +92,11 @@ export function AdminShell({ children }: AdminShellProps) {
   const isHrefActive = useCallback(
     (href?: string) => {
       if (!href) return false;
-      if (href === "/admin") return pathname === "/admin";
+
+      if (href === "/admin") {
+        return pathname === "/admin";
+      }
+
       return pathname === href || pathname.startsWith(`${href}/`);
     },
     [pathname]
@@ -135,11 +154,14 @@ export function AdminShell({ children }: AdminShellProps) {
                 icon={item.icon}
                 size={18}
                 className={
-                  hasActiveChild ? "text-ink-inverse" : "text-ink-inverse/70"
+                  hasActiveChild
+                    ? "text-ink-inverse"
+                    : "text-ink-inverse/70"
                 }
               />
               <span className="truncate">{item.label}</span>
             </span>
+
             <Icon
               icon={ChevronDown}
               size={16}
@@ -157,10 +179,12 @@ export function AdminShell({ children }: AdminShellProps) {
             >
               {item.children.map((child) => {
                 const childActive = isHrefActive(child.href);
+
                 return (
                   <li key={child.id}>
                     <Link
                       href={child.href}
+                      title={child.label}
                       aria-current={childActive ? "page" : undefined}
                       className={cn(
                         "flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
@@ -178,6 +202,7 @@ export function AdminShell({ children }: AdminShellProps) {
                             : "text-ink-inverse/60"
                         }
                       />
+
                       <span className="truncate">{child.label}</span>
                     </Link>
                   </li>
@@ -191,6 +216,7 @@ export function AdminShell({ children }: AdminShellProps) {
 
     const active = isHrefActive(item.href);
 
+    // Sidebar thu gọn: chỉ hiển thị icon và tooltip.
     if (compact) {
       return (
         <Link
@@ -212,11 +238,13 @@ export function AdminShell({ children }: AdminShellProps) {
               aria-hidden="true"
             />
           )}
+
           <Icon icon={item.icon} size={19} />
         </Link>
       );
     }
 
+    // Sidebar mở rộng: hiển thị icon và tên.
     return (
       <Link
         key={item.id}
@@ -235,17 +263,24 @@ export function AdminShell({ children }: AdminShellProps) {
             aria-hidden="true"
           />
         )}
+
         <Icon
           icon={item.icon}
           size={18}
-          className={active ? "text-ink-inverse" : "text-ink-inverse/70"}
+          className={
+            active ? "text-ink-inverse" : "text-ink-inverse/70"
+          }
         />
+
         <span className="truncate">{item.label}</span>
       </Link>
     );
   };
 
-  const renderSidebarContent = (compact: boolean, isMobileDrawer = false) => (
+  const renderSidebarContent = (
+    compact: boolean,
+    isMobileDrawer = false
+  ) => (
     <div className="flex h-full flex-col">
       {/* Brand / Admin Header */}
       <div
@@ -261,10 +296,12 @@ export function AdminShell({ children }: AdminShellProps) {
             compact && "justify-center"
           )}
           aria-label="Phone Store Admin - Tổng quan"
+          title={compact ? "Phone Store Admin - Tổng quan" : undefined}
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-ink-inverse/15 bg-brand-hover text-ink-inverse">
             <Icon icon={Smartphone} size={19} />
           </div>
+
           {!compact && (
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-tight text-ink-inverse">
@@ -292,12 +329,13 @@ export function AdminShell({ children }: AdminShellProps) {
         )}
       </div>
 
-      {/* Scrollable Navigation Groups */}
       <nav
         aria-label="Điều hướng quản trị"
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+        className={cn(
+          "flex-1 space-y-5 overflow-y-auto py-4",
+          compact ? "px-2" : "px-3"
+        )}
       >
-        {/* Top Dashboard link */}
         <div>{renderNavItem(ADMIN_TOP_NAV_ITEM, compact)}</div>
 
         {ADMIN_NAV_GROUPS.map((group) => (
@@ -312,14 +350,16 @@ export function AdminShell({ children }: AdminShellProps) {
                 {group.title}
               </p>
             )}
+
             <div className="space-y-1">
-              {group.items.map((item) => renderNavItem(item, compact))}
+              {group.items.map((item) =>
+                renderNavItem(item, compact)
+              )}
             </div>
           </div>
         ))}
       </nav>
 
-      {/* Footer user summary */}
       <div className="shrink-0 border-t border-ink-inverse/10 p-3">
         {compact ? (
           <button
@@ -337,10 +377,12 @@ export function AdminShell({ children }: AdminShellProps) {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-inverse/15 text-ink-inverse">
                 <Icon icon={Shield} size={15} />
               </div>
+
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-ink-inverse">
                   {auth.user?.fullName || "Quản trị viên"}
                 </p>
+
                 <p className="truncate text-[11px] text-ink-inverse/65">
                   {auth.user?.email || "admin@phonestore.vn"}
                 </p>
@@ -370,15 +412,15 @@ export function AdminShell({ children }: AdminShellProps) {
         Bỏ qua điều hướng quản trị
       </a>
 
-      {/* Desktop fixed collapsible sidebar */}
+      {/* Desktop fixed sidebar */}
       <aside
         aria-label="Thanh điều hướng quản trị"
         className={cn(
           "on-dark fixed inset-y-0 left-0 z-[1150] hidden border-r border-brand-hover bg-brand text-ink-inverse transition-[width] duration-200 lg:flex lg:flex-col",
-          isCollapsed ? "w-[76px]" : "w-[264px]"
+          isSidebarCollapsed ? "w-[76px]" : "w-[264px]"
         )}
       >
-        {renderSidebarContent(isCollapsed, false)}
+        {renderSidebarContent(isSidebarCollapsed, false)}
       </aside>
 
       {/* Mobile & Tablet navigation drawer */}
@@ -392,6 +434,7 @@ export function AdminShell({ children }: AdminShellProps) {
             }}
             aria-hidden="true"
           />
+
           <aside
             ref={mobileDrawerRef}
             id="admin-mobile-drawer"
@@ -407,13 +450,11 @@ export function AdminShell({ children }: AdminShellProps) {
       <div
         className={cn(
           "flex min-h-screen flex-col transition-[padding-left] duration-200",
-          isCollapsed ? "lg:pl-[76px]" : "lg:pl-[264px]"
+          isSidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-[264px]"
         )}
       >
-        {/* Topbar */}
         <header className="sticky top-0 z-[1100] flex min-h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 shadow-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            {/* Mobile drawer button */}
             <button
               ref={mobileTriggerRef}
               type="button"
@@ -426,19 +467,30 @@ export function AdminShell({ children }: AdminShellProps) {
               <Icon icon={Menu} size={20} />
             </button>
 
-            {/* Desktop collapse toggle */}
-            <button
-              type="button"
-              onClick={() => setIsCollapsed((prev) => !prev)}
-              aria-label={isCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
-              aria-expanded={!isCollapsed}
-              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink lg:flex cursor-pointer"
-            >
-              <Icon
-                icon={isCollapsed ? PanelLeftOpen : PanelLeftClose}
-                size={18}
-              />
-            </button>
+            {/* Desktop collapse toggle.
+                Ẩn nút này trên trang chat vì sidebar tự động thu gọn. */}
+            {!isChatPage && (
+              <button
+                type="button"
+                onClick={() => setIsCollapsed((prev) => !prev)}
+                aria-label={
+                  isSidebarCollapsed
+                    ? "Mở rộng thanh bên"
+                    : "Thu gọn thanh bên"
+                }
+                aria-expanded={!isSidebarCollapsed}
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink lg:flex cursor-pointer"
+              >
+                <Icon
+                  icon={
+                    isSidebarCollapsed
+                      ? PanelLeftOpen
+                      : PanelLeftClose
+                  }
+                  size={18}
+                />
+              </button>
+            )}
 
             {/* Breadcrumb */}
             <div className="min-w-0">
@@ -452,24 +504,34 @@ export function AdminShell({ children }: AdminShellProps) {
                       Quản trị
                     </Link>
                   </li>
+
                   {routeMeta.groupTitle && (
                     <>
                       <li aria-hidden="true">
                         <Icon icon={ChevronRight} size={13} />
                       </li>
-                      <li className="hidden sm:inline text-ink-2">
+
+                      <li className="hidden text-ink-2 sm:inline">
                         {routeMeta.groupTitle}
                       </li>
                     </>
                   )}
+
                   {routeMeta.parentLabel && (
                     <>
-                      <li aria-hidden="true" className="hidden sm:inline">
+                      <li
+                        aria-hidden="true"
+                        className="hidden sm:inline"
+                      >
                         <Icon icon={ChevronRight} size={13} />
                       </li>
+
                       <li className="hidden sm:inline">
                         <Link
-                          href={routeMeta.parentHref || "/admin/attributes"}
+                          href={
+                            routeMeta.parentHref ||
+                            "/admin/attributes"
+                          }
                           className="rounded-sm hover:text-ink hover:underline"
                         >
                           {routeMeta.parentLabel}
@@ -477,14 +539,20 @@ export function AdminShell({ children }: AdminShellProps) {
                       </li>
                     </>
                   )}
+
                   <li aria-hidden="true">
                     <Icon icon={ChevronRight} size={13} />
                   </li>
-                  <li aria-current="page" className="truncate font-semibold text-ink">
+
+                  <li
+                    aria-current="page"
+                    className="truncate font-semibold text-ink"
+                  >
                     {routeMeta.pageTitle}
                   </li>
                 </ol>
               </nav>
+
               <p className="truncate text-sm font-bold text-ink sm:text-base">
                 {routeMeta.pageTitle}
               </p>
@@ -498,13 +566,16 @@ export function AdminShell({ children }: AdminShellProps) {
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle sm:text-sm"
             >
               <Icon icon={ExternalLink} size={15} />
-              <span className="hidden sm:inline">Xem cửa hàng</span>
+              <span className="hidden sm:inline">
+                Xem cửa hàng
+              </span>
             </Link>
 
             <div className="hidden items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 md:flex">
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-ink-inverse">
                 <Icon icon={UserRound} size={13} />
               </div>
+
               <span className="max-w-[140px] truncate text-xs font-semibold text-ink">
                 {auth.user?.fullName || "Admin"}
               </span>
@@ -513,13 +584,29 @@ export function AdminShell({ children }: AdminShellProps) {
         </header>
 
         {/* Main workspace content */}
-        <main id="admin-main" className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24">
-          <div className="mx-auto w-full max-w-[1360px]">{children}</div>
+        <main
+          id="admin-main"
+          className={cn(
+            "flex-1 pb-24",
+            isChatPage
+              ? "p-3 sm:p-4"
+              : "p-4 sm:p-6"
+          )}
+        >
+          <div
+            className={cn(
+              "mx-auto w-full",
+              isChatPage ? "max-w-none" : "max-w-[1360px]"
+            )}
+          >
+            {children}
+          </div>
         </main>
       </div>
 
-      {/* Floating Customer Support Chat Drawer / Widget */}
-      <AdminSupportChatWidget />
+      {!isChatPage && (
+        <AdminSupportChatWidget />
+      )}
     </div>
   );
 }

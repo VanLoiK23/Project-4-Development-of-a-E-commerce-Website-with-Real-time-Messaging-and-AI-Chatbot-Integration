@@ -19,6 +19,7 @@ import {
 } from "lucide-react-native";
 import { Icon } from "@/components/ui/Icon";
 import { getProductReviews } from "@/api/products";
+import { resolveMediaUrl } from "@/lib/media";
 import {
   ProductDetailData,
   ProductReview,
@@ -61,18 +62,17 @@ function getRatingLabel(rate: number): string {
 function ReviewStars({ rate, size = 14 }: { rate: number; size?: number }) {
   return (
     <View className="flex-row items-center gap-0.5">
-      {Array.from({ length: 5 }).map((_, index) => (
-        <Icon
-          key={index}
-          icon={Star}
-          size={size}
-          className={
-            index < Math.round(rate)
-              ? "text-amber-500 fill-amber-500"
-              : "text-line fill-line"
-          }
-        />
-      ))}
+      {Array.from({ length: 5 }).map((_, index) => {
+        const filled = index < Math.round(rate);
+        return (
+          <Star
+            key={index}
+            size={size}
+            color={filled ? "#F59E0B" : "#D8DCE2"}
+            fill={filled ? "#F59E0B" : "#D8DCE2"}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -129,47 +129,24 @@ export function ProductAbsaReviews({
     };
   }, [product.slug, currentPage, activeRating, activeAspect, reloadKey]);
 
-  const totalReviewsCount = totalElements || product.reviewCount || 0;
-  const distributionTotal = totalReviewsCount || 77;
-  const averageScore = product.diemTrungBinhSao || 5;
+  const totalReviewsCount = product.reviewCount || 0;
+
+  const averageScore = Number(product.diemTrungBinhSao ?? 5);
 
   const starCounts = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-    if (product.comments.length > 0) {
-      product.comments.forEach((review) => {
-        const score = Math.min(5, Math.max(1, Math.round(review.rate))) as
-          | 1
-          | 2
-          | 3
-          | 4
-          | 5;
-        counts[score] += 1;
-      });
-      return counts;
+
+    for (const item of product.ratingSumary ?? []) {
+      const star = Math.min(
+        5,
+        Math.max(1, Math.round(item.rate))
+      ) as 1 | 2 | 3 | 4 | 5;
+
+      counts[star] = item.number;
     }
 
-    const score = product.diemTrungBinhSao || 4.8;
-    if (score >= 4.5) {
-      counts[5] = Math.round(distributionTotal * 0.89);
-      counts[4] = Math.round(distributionTotal * 0.05);
-      counts[3] = Math.round(distributionTotal * 0.02);
-      counts[2] = Math.round(distributionTotal * 0.02);
-    } else {
-      counts[5] = Math.round(distributionTotal * 0.6);
-      counts[4] = Math.round(distributionTotal * 0.25);
-      counts[3] = Math.round(distributionTotal * 0.1);
-      counts[2] = Math.round(distributionTotal * 0.03);
-    }
-    counts[1] = Math.max(
-      0,
-      distributionTotal -
-        counts[5] -
-        counts[4] -
-        counts[3] -
-        counts[2],
-    );
     return counts;
-  }, [product.comments, product.diemTrungBinhSao, distributionTotal]);
+  }, [product.ratingSumary]);
 
   const changeRating = (rating: number | null) => {
     setActiveRating(rating);
@@ -188,14 +165,14 @@ export function ProductAbsaReviews({
   };
 
   return (
-    <View className={cn("space-y-5 pt-4", className)}>
+    <View className={cn("gap-5 pt-4", className)}>
       <Text className="text-2xl font-bold text-ink">
         Đánh giá {product.name}
       </Text>
 
-      <View className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <View className="gap-7 lg:flex-row">
-          <View className="flex-1 gap-5">
+      <View className="rounded-2xl border border-line bg-surface p-5">
+        <View className="gap-7">
+          <View className="gap-5">
             <View>
               <View className="flex-row items-baseline gap-1">
                 <Text className="text-5xl font-black tracking-tight text-ink">
@@ -240,18 +217,21 @@ export function ProductAbsaReviews({
             </View>
           </View>
 
-          <View className="flex-1 gap-4 lg:border-l lg:border-line lg:pl-6">
+          <View className="gap-4 border-t border-line pt-5">
             <View className="flex-row items-center gap-2">
-              <Icon icon={Sparkles} size={18} className="text-ai-ink" />
+              <Sparkles size={18} color="#7C3A06" />
               <Text className="text-lg font-bold text-ink">
                 Đánh giá theo trải nghiệm
               </Text>
             </View>
             {validAspects.length > 0 ? (
-              validAspects.map((aspect) => (
+              validAspects.map((aspect, idx) => (
                 <View
                   key={aspect.aspectKey}
-                  className="flex-row items-center justify-between gap-2 border-b border-line/40 py-2 last:border-b-0"
+                  className={cn(
+                    "flex-row items-center justify-between gap-2 py-2",
+                    idx < validAspects.length - 1 && "border-b border-line/40"
+                  )}
                 >
                   <Text className="flex-1 text-sm font-semibold text-ink">
                     {aspect.displayName}
@@ -259,7 +239,7 @@ export function ProductAbsaReviews({
                   <View className="items-end gap-1">
                     <ReviewStars rate={aspect.score} size={12} />
                     <Text className="text-[11px] font-bold text-ink">
-                      {aspect.score.toFixed(1)}/5 ({aspect.mentionCount} đánh giá)
+                      {Number(aspect.score ?? 0).toFixed(1)}/5 ({aspect.mentionCount} đánh giá)
                     </Text>
                   </View>
                 </View>
@@ -312,7 +292,7 @@ export function ProductAbsaReviews({
             })}
           </View>
 
-          {validAspects.length > 0 && (
+          {validAspects.length > 0 ? (
             <View className="flex-row flex-wrap items-center gap-2">
               <Text className="text-xs text-ink-3">Khía cạnh:</Text>
               {validAspects.map((aspect) => {
@@ -343,15 +323,15 @@ export function ProductAbsaReviews({
                   </Pressable>
                 );
               })}
-              {activeAspect && (
+              {activeAspect ? (
                 <Pressable onPress={() => changeAspect(activeAspect)}>
                   <Text className="text-[11px] font-semibold text-danger">
                     Bỏ lọc
                   </Text>
                 </Pressable>
-              )}
+              ) : null}
             </View>
-          )}
+          ) : null}
         </View>
 
         <View className="my-5 border-t border-line/60" />
@@ -373,8 +353,12 @@ export function ProductAbsaReviews({
           </View>
         ) : reviews.length > 0 ? (
           <View className="gap-5">
-            {reviews.map((review) => (
-              <ReviewItem key={review.id} review={review} />
+            {reviews.map((review, idx) => (
+              <ReviewItem
+                key={review.id}
+                review={review}
+                isLast={idx === reviews.length - 1}
+              />
             ))}
           </View>
         ) : (
@@ -429,18 +413,36 @@ export function ProductAbsaReviews({
   );
 }
 
-function ReviewItem({ review }: { review: ProductReview }) {
+function ReviewItem({
+  review,
+  isLast,
+}: {
+  review: ProductReview;
+  isLast?: boolean;
+}) {
   const initial = review.userName.trim().charAt(0).toUpperCase() || "K";
+  const [avatarError, setAvatarError] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const avatarUri = review.userAvatar
+    ? resolveMediaUrl(review.userAvatar, "/images")
+    : "";
+  const reviewImgUri = review.img
+    ? resolveMediaUrl(review.img, "/images")
+    : "";
 
   return (
-    <View className="border-b border-line/60 pb-5 last:border-b-0 last:pb-0">
+    <View className={cn(!isLast && "border-b border-line/60 pb-5")}>
       <View className="gap-3">
         <View className="flex-row items-center gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-full border border-amber-200/80 bg-amber-100">
-            {review.userAvatar ? (
-              <Image source={{ uri: review.userAvatar }} style={styles.avatar} />
+          <View className="h-10 w-10 items-center justify-center rounded-full border border-ai/30 bg-ai-soft overflow-hidden">
+            {avatarUri && !avatarError ? (
+              <Image
+                source={{ uri: avatarUri }}
+                style={styles.avatar}
+                onError={() => setAvatarError(true)}
+              />
             ) : (
-              <Text className="text-sm font-bold text-amber-900">{initial}</Text>
+              <Text className="text-sm font-bold text-ai-ink">{initial}</Text>
             )}
           </View>
           <View className="flex-1">
@@ -448,18 +450,14 @@ function ReviewItem({ review }: { review: ProductReview }) {
               <Text className="text-sm font-bold text-ink">
                 {review.userName}
               </Text>
-              {review.verified && (
+              {review.verified ? (
                 <View className="flex-row items-center gap-1 rounded-full border border-pos/30 bg-pos-soft px-2 py-0.5">
-                  <Icon
-                    icon={CheckCircle2}
-                    size={11}
-                    className="text-pos"
-                  />
+                  <CheckCircle2 size={11} color="#15803D" />
                   <Text className="text-[11px] font-semibold text-pos">
                     Đã mua hàng
                   </Text>
                 </View>
-              )}
+              ) : null}
             </View>
             {review.variantLabel ? (
               <Text className="mt-0.5 text-[11px] text-ink-3">
@@ -476,29 +474,33 @@ function ReviewItem({ review }: { review: ProductReview }) {
           </Text>
         </View>
 
-        {review.aspects.length > 0 && (
+        {review.aspects.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {review.aspects.map((aspect) => (
-              <ReviewAspect key={`${aspect.aspect}-${aspect.label}`} aspect={aspect} />
+              <ReviewAspect
+                key={`${aspect.aspect}-${aspect.label}`}
+                aspect={aspect}
+              />
             ))}
           </View>
-        )}
+        ) : null}
 
         <Text className="text-sm leading-relaxed text-ink">
-          {review.content}
+          {review.content || ""}
         </Text>
 
-        {review.img ? (
+        {reviewImgUri && !imgError ? (
           <Image
-            source={{ uri: review.img }}
+            source={{ uri: reviewImgUri }}
             accessibilityLabel="Ảnh đính kèm từ khách hàng"
             style={styles.reviewImage}
             resizeMode="cover"
+            onError={() => setImgError(true)}
           />
         ) : null}
 
         <View className="flex-row items-center gap-1.5 pt-1">
-          <Icon icon={Clock} size={13} className="text-ink-3" />
+          <Clock size={13} color="#6B6E78" />
           <Text className="text-xs text-ink-3">
             Đánh giá đã đăng vào {review.createdAt}
           </Text>

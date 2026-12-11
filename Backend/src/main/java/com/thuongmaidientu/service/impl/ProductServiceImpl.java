@@ -51,6 +51,7 @@ import com.thuongmaidientu.dto.request.ProductImportRequest;
 import com.thuongmaidientu.dto.request.ProductRequest;
 import com.thuongmaidientu.dto.request.ProductVariantRequest;
 import com.thuongmaidientu.dto.response.ProductImportResponse;
+import com.thuongmaidientu.dto.response.ProductRatingSumary;
 import com.thuongmaidientu.dto.response.ProductResponse;
 import com.thuongmaidientu.entity.ProductVariantEntity;
 import com.thuongmaidientu.entity.RamEntity;
@@ -633,11 +634,18 @@ public class ProductServiceImpl implements ProductService {
 
 		ProductResponse result = productMapper.toResponse(product, featuresByProduct);
 
-		result.setListcomment(
-				product.getListcomment()
-						.stream()
-						.map(commentProductMapper::toResponse)
-						.collect(Collectors.toList()));
+		// result.setListcomment(
+		// product.getListcomment()
+		// .stream()
+		// .map(commentProductMapper::toResponse)
+		// .collect(Collectors.toList()));
+		result.setRatingSumary(productRepository.getProductRatingSummary(slug)
+            .stream()
+            .map(item -> ProductRatingSumary.builder()
+                    .rate(item.getRate())
+                    .number(item.getNumber())
+                    .build())
+            .toList());
 
 		return result;
 	}
@@ -1059,6 +1067,17 @@ public class ProductServiceImpl implements ProductService {
 						product,
 						featuresByProduct.getOrDefault(product.getId(), List.of())))
 				.toList();
+	}
+
+	@Override
+	public List<ProductRatingSumary> fetchProductRatingSumary(String slug) {
+		return productRepository.getProductRatingSummary(slug)
+            .stream()
+            .map(item -> ProductRatingSumary.builder()
+                    .rate(item.getRate())
+                    .number(item.getNumber())
+                    .build())
+            .toList();
 	}
 
 	private List<Long> resolveImeis(ProductImportRequest.Item it) {

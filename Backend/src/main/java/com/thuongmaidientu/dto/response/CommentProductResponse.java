@@ -1,5 +1,9 @@
 package com.thuongmaidientu.dto.response;
 
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,4 +39,15 @@ public class CommentProductResponse {
     private String invalidReason;
     private String absaModel;
     private java.util.Date absaAt;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String customerName;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String customerEmail;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String customerPhone;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String productName;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<AspectSentimentResponse> aspectSentiments;
 }

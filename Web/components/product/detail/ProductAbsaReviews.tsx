@@ -87,37 +87,24 @@ export function ProductAbsaReviews({ product, className }: ProductAbsaReviewsPro
     };
   }, [product.slug, currentPage, activeRatingNumber, activeAspectFilter]);
 
-  // Calculate star distribution for overview card
   const starCounts = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-    if (product.comments && product.comments.length > 0) {
-      product.comments.forEach((r) => {
-        const star = Math.min(5, Math.max(1, Math.round(r.rate))) as 1 | 2 | 3 | 4 | 5;
-        counts[star] = (counts[star] || 0) + 1;
-      });
-      return counts;
-    }
-    const total = totalElements || product.reviewCount || 77;
-    const score = product.diemTrungBinhSao || 4.8;
-    if (score >= 4.5) {
-      counts[5] = Math.round(total * 0.89);
-      counts[4] = Math.round(total * 0.05);
-      counts[3] = Math.round(total * 0.02);
-      counts[2] = Math.round(total * 0.02);
-      counts[1] = Math.max(0, total - counts[5] - counts[4] - counts[3] - counts[2]);
-    } else {
-      counts[5] = Math.round(total * 0.6);
-      counts[4] = Math.round(total * 0.25);
-      counts[3] = Math.round(total * 0.1);
-      counts[2] = Math.round(total * 0.03);
-      counts[1] = Math.max(0, total - counts[5] - counts[4] - counts[3] - counts[2]);
-    }
+
+    product.ratingSumary?.forEach(({ rate, number }) => {
+      const star = Math.min(
+        5,
+        Math.max(1, Math.round(rate))
+      ) as 1 | 2 | 3 | 4 | 5;
+
+      counts[star] = number;
+    });
+
     return counts;
-  }, [product.comments, totalElements, product.reviewCount, product.diemTrungBinhSao]);
+  }, [product.ratingSumary]);
 
   const totalReviewsCount = useMemo(() => {
-    return totalElements || product.reviewCount || 0;
-  }, [totalElements, product.reviewCount]);
+    return product.reviewCount || 0;
+  }, [product.reviewCount]);
 
   const averageScore = useMemo(() => {
     return product.diemTrungBinhSao || 5.0;

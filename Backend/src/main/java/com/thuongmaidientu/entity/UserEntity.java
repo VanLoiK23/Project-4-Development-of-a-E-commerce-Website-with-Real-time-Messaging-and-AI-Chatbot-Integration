@@ -68,6 +68,9 @@ public class UserEntity {
     @Builder.Default
     private AccountStatus status = AccountStatus.ACTIVE;
 
+    @Column(name = "expo_push_token", length = 255, nullable = true)
+    private String expoPushToken;
+
     @Column(name = "deleted_at", nullable = true)
     @Temporal(TemporalType.TIMESTAMP)
     private Date deletedAt;

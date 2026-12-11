@@ -29,7 +29,6 @@ async function notifyUnauthorized(): Promise<void> {
     try {
       await handler();
     } catch (callbackError) {
-      console.error("Unauthorized handler failed:", callbackError);
     }
   }
 }
@@ -96,6 +95,13 @@ axiosClient.interceptors.response.use(
     return response;
   },
   async (error: AxiosError) => {
+    console.log("🚨🚨🚨 AXIOS RESPONSE ERROR:", {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+      response: error.response?.data,
+    });
+
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     const status = error.response?.status;
     const requestUrl = originalRequest?.url || "";
@@ -112,7 +118,9 @@ axiosClient.interceptors.response.use(
     ) {
       originalRequest._retry = true;
       try {
-        console.error("LOG Refresh RUN");
+        if (__DEV__) {
+          console.log("[Auth] Refreshing token...");
+        }
 
         const refreshEndpoint = `${getApiBaseUrl()}auth/refresh`;
         const res = await axios.post(
@@ -124,7 +132,9 @@ axiosClient.interceptors.response.use(
         const newAccessToken =
           res.data?.accessToken || res.data?.data?.accessToken;
 
-        console.error("LOG Refresh result", newAccessToken);
+        if (__DEV__) {
+          console.log("[Auth] Refreshing token...");
+        }
 
         if (!newAccessToken) {
           throw new Error("Refresh response missing accessToken");
@@ -155,13 +165,15 @@ axiosClient.interceptors.response.use(
       code: error.code || "UNKNOWN_ERROR",
     };
 
-    console.error("[AXIOS ERROR]", {
-      url: error.config?.url,
-      httpStatus: error.response?.status,
-      axiosCode: error.code,
-      axiosMessage: error.message,
-      data: error.response?.data,
-    });
+    if (__DEV__) {
+      console.error("[AXIOS ERROR]", {
+        url: error.config?.url,
+        httpStatus: error.response?.status,
+        axiosCode: error.code,
+        axiosMessage: error.message,
+        data: error.response?.data,
+      });
+    }
 
     return Promise.reject(backendError);
   }

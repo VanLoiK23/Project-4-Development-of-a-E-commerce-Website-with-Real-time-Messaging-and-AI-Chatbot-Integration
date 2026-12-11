@@ -9,6 +9,7 @@ import com.thuongmaidientu.dto.request.ProductFilterRequest;
 import com.thuongmaidientu.dto.request.ProductImportRequest;
 import com.thuongmaidientu.dto.request.ProductRequest;
 import com.thuongmaidientu.dto.response.ProductImportResponse;
+import com.thuongmaidientu.dto.response.ProductRatingSumary;
 import com.thuongmaidientu.dto.response.ProductResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
@@ -109,6 +110,8 @@ public interface ProductService {
 	void restore(Integer id, String actor);
 
 	ProductImportResponse importProduct(ProductImportRequest request, String actorEmail);
+
+	List<ProductRatingSumary> fetchProductRatingSumary(String slug);
 
 	/**
 	 * Trả thông tin sản phẩm đang kinh doanh theo đúng thứ tự ID đầu vào cho

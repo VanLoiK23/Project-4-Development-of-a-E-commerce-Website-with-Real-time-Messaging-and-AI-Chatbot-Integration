@@ -6,13 +6,24 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { useRouter, useSegments } from "expo-router";
+import {
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+  type Href,
+} from "expo-router";
 import {
   getAccount,
   logout as apiLogout,
   toUser,
 } from "@/api/auth";
 import { registerUnauthorizedHandler } from "@/api/axiosClient";
+import {
+  ADMIN_HOME_ROUTE,
+  CUSTOMER_HOME_ROUTE,
+  LOGIN_ROUTE,
+  isActiveAdminUser,
+} from "@/lib/auth-redirect";
 import {
   clearAuthStorage,
   getStoredAccessToken,
@@ -21,6 +32,10 @@ import {
   setStoredUser,
 } from "@/lib/auth-token";
 import type { User } from "@/types/auth";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const STORAGE_KEY = "phonestore_compare_items_v1";
+const COLLAPSE_KEY = "phonestore_compare_collapsed_v1";
 
 export interface AuthState {
   isAuthenticated: boolean;
@@ -46,12 +61,12 @@ const defaultAuth: AuthState = {
 export const AuthContext = createContext<AuthContextValue>({
   auth: defaultAuth,
   token: null,
-  setAuth: () => {},
-  setSession: async () => {},
-  refreshSession: async () => {},
+  setAuth: () => { },
+  setSession: async () => { },
+  refreshSession: async () => { },
   isLoading: true,
   isAppLoading: true,
-  logout: async () => {},
+  logout: async () => { },
 });
 
 
@@ -61,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const segments = useSegments();
+  const rootNavigationState = useRootNavigationState();
 
   const setAuth = useCallback((nextAuth: AuthState) => {
     setAuthState(nextAuth);
@@ -110,7 +126,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(latestToken);
         setAuthState({ isAuthenticated: true, user });
       } else if (res.error.code === "NETWORK_ERROR" && cachedUser) {
-        // Keep cached session when offline so user state survives temporary network loss
         setAuthState({ isAuthenticated: true, user: cachedUser });
       } else {
         await clearAuthStorage();
@@ -134,26 +149,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = registerUnauthorizedHandler(async () => {
       await clearAuthStorage();
+
       setToken(null);
       setAuthState(defaultAuth);
 
-      // Navigate back to root if currently inside a nested route
-      if (segments.length > 0) {
-        router.replace("/");
-      }
+      router.replace(LOGIN_ROUTE);
     });
 
     return unsubscribe;
-  }, [router, segments]);
+  }, [router]);
+
+  useEffect(() => {
+    if (!rootNavigationState?.key) return;
+
+    const currentGroup = segments[0] as string | undefined;
+    const isAdmin = auth.isAuthenticated && isActiveAdminUser(auth.user);
+
+    if (currentGroup === "(admin)") {
+      if (!isLoading && !auth.isAuthenticated) {
+        router.replace(LOGIN_ROUTE);
+      } else if (auth.isAuthenticated && !isAdmin) {
+        router.replace(CUSTOMER_HOME_ROUTE);
+      }
+      return;
+    }
+
+    const currentScreen = segments[1] as string | undefined;
+
+    const isChatRoute =
+      currentGroup === "(tabs)" && currentScreen === "chat";
+
+
+    if (isAdmin && (currentGroup === "(tabs)" || !currentGroup) && !isChatRoute) {
+      router.replace(ADMIN_HOME_ROUTE as Href);
+    }
+  }, [
+    auth.isAuthenticated,
+    auth.user,
+    isLoading,
+    rootNavigationState?.key,
+    router,
+    segments,
+  ]);
+
 
   const logout = useCallback(async () => {
-    await apiLogout();
-    setToken(null);
-    setAuthState(defaultAuth);
-    if (segments.length > 0) {
-      router.replace("/");
+    try {
+      await apiLogout();
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      await clearAuthStorage();
+      
+      await AsyncStorage.removeItem(STORAGE_KEY);
+      await AsyncStorage.removeItem(COLLAPSE_KEY);
+      
+      setToken(null);
+      setAuthState(defaultAuth);
+
+      const currentGroup = segments[0] as string | undefined;
+
+      if (currentGroup === "(admin)") {
+        router.replace(LOGIN_ROUTE);
+      } else {
+        router.replace("/");
+      }
     }
   }, [router, segments]);
+
 
   return (
     <AuthContext.Provider
