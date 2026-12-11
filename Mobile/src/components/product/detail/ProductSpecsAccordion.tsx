@@ -11,7 +11,6 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react-native";
-import { Icon } from "@/components/ui/Icon";
 import {
   ProductDetailData,
   ProductVariantDetail,
@@ -96,7 +95,15 @@ function buildSections(
         { label: "Dung lượng lưu trữ:", value: rom, emphasized: true },
         {
           label: "Dung lượng còn lại (khả dụng) khoảng:",
-          value: specText(product.availableStorage ?? specString(product, "available_storage") ?? specNumber(product, "available_storage"), "Khoảng 222") + " GB",
+          value: (() => {
+            const raw = specText(
+              product.availableStorage ??
+                specString(product, "available_storage") ??
+                specNumber(product, "available_storage"),
+              "Khoảng 222"
+            );
+            return raw.toUpperCase().includes("GB") ? raw : `${raw} GB`;
+          })(),
         },
         {
           label: "Thẻ nhớ:",
@@ -218,7 +225,7 @@ export function ProductSpecsAccordion({
   };
 
   return (
-    <View className={cn("space-y-4", className)}>
+    <View className={cn("gap-4", className)}>
       <View className="flex-row items-start justify-between gap-3 pb-1">
         <Text className="text-xl font-bold text-ink">
           Bảng thông số kỹ thuật
@@ -231,10 +238,11 @@ export function ProductSpecsAccordion({
       <View className="gap-3">
         {sections.map((section) => {
           const isOpen = Boolean(openSections[section.key]);
+          const SectionIcon = section.icon;
           return (
             <View
               key={section.key}
-              className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs"
+              className="overflow-hidden rounded-2xl border border-line bg-surface"
             >
               <TouchableOpacity
                 onPress={() => toggleSection(section.key)}
@@ -251,22 +259,23 @@ export function ProductSpecsAccordion({
                   <View
                     className={cn(
                       "h-8 w-8 items-center justify-center rounded-lg",
-                      isOpen
-                        ? "bg-brand text-ink-inverse"
-                        : "bg-surface-subtle text-ink-2",
+                      isOpen ? "bg-brand" : "bg-surface-subtle",
                     )}
                   >
-                    <Icon icon={section.icon} size={16} />
+                    <SectionIcon
+                      size={16}
+                      color={isOpen ? "#FFFFFF" : "#5A5D68"}
+                    />
                   </View>
                   <Text className="text-sm font-bold tracking-tight text-ink">
                     {section.title}
                   </Text>
                 </View>
-                <Icon
-                  icon={isOpen ? ChevronUp : ChevronDown}
-                  size={18}
-                  className="text-ink-2"
-                />
+                {isOpen ? (
+                  <ChevronUp size={18} color="#5A5D68" />
+                ) : (
+                  <ChevronDown size={18} color="#5A5D68" />
+                )}
               </TouchableOpacity>
 
               {isOpen &&

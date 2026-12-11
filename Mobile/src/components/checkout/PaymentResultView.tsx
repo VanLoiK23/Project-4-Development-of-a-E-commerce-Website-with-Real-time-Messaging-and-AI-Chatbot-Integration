@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as WebBrowser from "expo-web-browser";
 import { AlertCircle, ArrowLeft, Home, ShoppingBag } from "lucide-react-native";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
@@ -23,6 +22,11 @@ import { OrderConfirmationContent } from "@/components/checkout/OrderConfirmatio
 const MAX_PENDING_POLLS = 4;
 const POLL_INTERVAL_MS = 2000;
 
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return typeof value === "string" ? value : "";
+}
+
 export function PaymentResultView() {
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string | string[]>>();
@@ -32,11 +36,23 @@ export function PaymentResultView() {
   const [snapshot, setSnapshot] = useState<PendingOrderSnapshot | null>(null);
   const [snapshotLoaded, setSnapshotLoaded] = useState(false);
 
-  const codeFromQuery =
-    (typeof params.codeCart === "string" && params.codeCart) ||
-    (typeof params.vnp_TxnRef === "string" && params.vnp_TxnRef) ||
-    (typeof params.orderId === "string" && params.orderId) ||
-    "";
+  const paramCodeCart = firstParam(params.codeCart);
+  const paramVnpTxnRef = firstParam(params.vnp_TxnRef);
+  const paramOrderId = firstParam(params.orderId);
+  const paramMethod = firstParam(params.method);
+  const paramVnpResponseCode = firstParam(params.vnp_ResponseCode);
+  const paramVnpTxnStatus = firstParam(params.vnp_TransactionStatus);
+  const paramMomoResultCode = firstParam(params.resultCode);
+
+  const stableQueryParams = useMemo<Record<string, string>>(() => {
+    const next: Record<string, string> = {};
+    if (paramVnpResponseCode) next.vnp_ResponseCode = paramVnpResponseCode;
+    if (paramVnpTxnStatus) next.vnp_TransactionStatus = paramVnpTxnStatus;
+    if (paramMomoResultCode) next.resultCode = paramMomoResultCode;
+    return next;
+  }, [paramVnpResponseCode, paramVnpTxnStatus, paramMomoResultCode]);
+
+  const codeFromQuery = paramCodeCart || paramVnpTxnRef || paramOrderId || "";
 
   const resolvedCodeCart = codeFromQuery || snapshot?.codeCart || "";
 
@@ -111,7 +127,7 @@ export function PaymentResultView() {
     }
 
     if (!auth.isAuthenticated) {
-      const fallback = interpretPaymentOutcome(null, params);
+      const fallback = interpretPaymentOutcome(null, stableQueryParams);
       applyLocalOutcome(
         fallback.status,
         fallback.title,
@@ -133,7 +149,10 @@ export function PaymentResultView() {
       if (cancelled) return;
 
       if (!res.ok) {
-        const fallbackOutcome = interpretPaymentOutcome(null, params);
+        const fallbackOutcome = interpretPaymentOutcome(
+          null,
+          stableQueryParams
+        );
         applyLocalOutcome(
           fallbackOutcome.status,
           fallbackOutcome.title,
@@ -147,7 +166,7 @@ export function PaymentResultView() {
       const data = res.data;
       setOrderStatus(data);
 
-      const outcome = interpretPaymentOutcome(data, params);
+      const outcome = interpretPaymentOutcome(data, stableQueryParams);
       setStatus(outcome.status);
       setTitle(outcome.title);
       setDescription(outcome.description);
@@ -190,7 +209,7 @@ export function PaymentResultView() {
     snapshotLoaded,
     auth.isAuthenticated,
     resolvedCodeCart,
-    params,
+    stableQueryParams,
     snapshot?.isDirect,
     refreshCart,
     clearPollTimer,
@@ -203,19 +222,18 @@ export function PaymentResultView() {
     setCheckTrigger((n) => n + 1);
   };
 
-  const handleReopenGateway = async () => {
+  const handleReopenGateway = () => {
     const url = snapshot?.paymentUrl;
     if (!url) return;
-    try {
-      await WebBrowser.openBrowserAsync(url);
-    } catch {
-      try {
-        await Linking.openURL(url);
-      } catch {
-        setApiError("Không thể mở lại cổng thanh toán trên thiết bị này.");
-      }
-    }
-    handleManualRetry();
+    setIsModalOpen(false);
+    router.replace({
+      pathname: "/payment/gateway" as never,
+      params: {
+        paymentUrl: url,
+        codeCart: resolvedCodeCart,
+        method: snapshot?.paymentMethod || "",
+      },
+    });
   };
 
   if (snapshotLoaded && !resolvedCodeCart && !isChecking) {
@@ -300,18 +318,16 @@ export function PaymentResultView() {
             snapshot={snapshot}
             fallbackCodeCart={resolvedCodeCart}
             fallbackMethod={
-              typeof params.vnp_TxnRef === "string"
+              paramVnpTxnRef
                 ? "VNPAY"
-                : typeof params.orderId === "string"
+                : paramOrderId
                   ? "MOMO"
-                  : typeof params.method === "string"
-                    ? params.method
-                    : undefined
+                  : paramMethod || undefined
             }
             onOpenPopup={() => setIsModalOpen(true)}
             onRetryCheck={handleManualRetry}
             onReopenGateway={
-              snapshot?.paymentUrl ? () => void handleReopenGateway() : undefined
+              snapshot?.paymentUrl ? handleReopenGateway : undefined
             }
             isChecking={isChecking}
           />
@@ -335,7 +351,7 @@ export function PaymentResultView() {
         hasPaymentUrl={Boolean(snapshot?.paymentUrl)}
         onCloseToDetails={() => setIsModalOpen(false)}
         onRetryStatus={handleManualRetry}
-        onReopenGateway={() => void handleReopenGateway()}
+        onReopenGateway={handleReopenGateway}
       />
     </SafeAreaView>
   );

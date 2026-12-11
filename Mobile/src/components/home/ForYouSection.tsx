@@ -1,38 +1,87 @@
-import React from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import React, { memo, useEffect, useState } from "react";
+import { FlatList, Text, View } from "react-native";
 import { Sparkles } from "lucide-react-native";
+import { fetchPersonalizedRecommendations } from "@/api/recommendation";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ReasonChip } from "@/components/recommendation/ReasonChip";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
 import { Recommendation } from "@/types/home";
 
 export interface ForYouSectionProps {
-  recommendations: Recommendation[];
+  recommendations?: Recommendation[];
   profile?: "ready" | "cold";
   loading?: boolean;
+  skipClientFetch?: boolean;
   className?: string;
 }
-
 const RAIL_CARD_WIDTH = 224;
+const EMPTY_RECS: Recommendation[] = [];
 
-export function ForYouSection({
-  recommendations,
+function ForYouSectionComponent({
+  recommendations = EMPTY_RECS,
   profile = "ready",
   loading = false,
+  skipClientFetch = false,
   className = "",
 }: ForYouSectionProps) {
-  const router = useRouter();
-  const isReady = profile === "ready";
+  const { auth, isAppLoading } = useAuth();
+  const [clientState, setClientState] = useState<{
+    userId: string | number | null;
+    items: Recommendation[];
+  }>({ userId: null, items: [] });
 
-  if (!loading && (!recommendations || recommendations.length === 0)) {
+  const isReady = profile === "ready";
+  const isEligibleCustomer =
+    auth.isAuthenticated && auth.user?.role?.toUpperCase() !== "ADMIN";
+
+  const currentUserId = auth.user?.id ?? "customer";
+
+  const hasFetchedForCurrentUser = clientState.userId === currentUserId;
+
+  const shouldFetchClientRecs =
+    !skipClientFetch &&
+    !loading &&
+    !isAppLoading &&
+    isEligibleCustomer &&
+    recommendations.length === 0 &&
+    !hasFetchedForCurrentUser;
+
+  useEffect(() => {
+    if (!shouldFetchClientRecs) return;
+
+    let cancelled = false;
+    fetchPersonalizedRecommendations(8).then((res) => {
+      if (cancelled) return;
+      setClientState({
+        userId: currentUserId,
+        items: res.ok ? res.data : [],
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetchClientRecs, currentUserId]);
+
+  const activeRecommendations = !isEligibleCustomer
+    ? EMPTY_RECS
+    : recommendations.length > 0
+      ? recommendations
+      : hasFetchedForCurrentUser
+        ? clientState.items
+        : EMPTY_RECS;
+
+  const isLoading =
+    loading || (shouldFetchClientRecs && !hasFetchedForCurrentUser);
+
+  if (!isLoading && activeRecommendations.length === 0) {
     return null;
   }
 
   return (
     <View className={`px-4 py-2 ${className}`}>
       <View className="bg-surface rounded-2xl border border-line/70 py-3.5 gap-3">
-        {/* Header */}
         <View className="px-3 gap-1">
           <View className="flex-row items-center gap-2 flex-wrap">
             <Text className="text-lg font-bold tracking-tight text-ink">
@@ -51,16 +100,8 @@ export function ForYouSection({
           {isReady ? (
             <View className="flex-row items-center flex-wrap">
               <Text className="text-xs text-ink-2">
-                Dựa trên các máy bạn đã xem •{" "}
+                Dựa trên các máy bạn đã xem
               </Text>
-              <Pressable
-                onPress={() => router.push("/recommendation" as any)}
-                hitSlop={6}
-              >
-                <Text className="text-xs font-semibold text-ink underline">
-                  Xem vì sao gợi ý
-                </Text>
-              </Pressable>
             </View>
           ) : (
             <Text className="text-xs text-ink-2">
@@ -69,12 +110,12 @@ export function ForYouSection({
           )}
         </View>
 
-        {/* Horizontal FlatList */}
-        {loading ? (
+        {isLoading ? (
           <FlatList
             data={[1, 2, 3]}
             keyExtractor={(item) => String(item)}
             horizontal
+            nestedScrollEnabled
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 12 }}
             ItemSeparatorComponent={() => <View className="w-3" />}
@@ -92,9 +133,10 @@ export function ForYouSection({
           />
         ) : (
           <FlatList
-            data={recommendations}
+            data={activeRecommendations}
             keyExtractor={(item) => item.product.id}
             horizontal
+            nestedScrollEnabled
             showsHorizontalScrollIndicator={false}
             decelerationRate="fast"
             snapToInterval={RAIL_CARD_WIDTH + 12}
@@ -105,7 +147,11 @@ export function ForYouSection({
               <View style={{ width: RAIL_CARD_WIDTH }} className="gap-1.5">
                 <ProductCard
                   product={rec.product}
-                  matchPercent={isReady ? rec.matchPercent : undefined}
+                  matchPercent={
+                    isReady && rec.matchPercent > 0 ? rec.matchPercent : undefined
+                  }
+                  requestId={rec.requestId}
+                  className="flex-1"
                 />
                 {isReady && rec.reasons.length > 0 ? (
                   <ReasonChip>{rec.reasons[0].text}</ReasonChip>
@@ -118,3 +164,5 @@ export function ForYouSection({
     </View>
   );
 }
+
+export const ForYouSection = memo(ForYouSectionComponent);

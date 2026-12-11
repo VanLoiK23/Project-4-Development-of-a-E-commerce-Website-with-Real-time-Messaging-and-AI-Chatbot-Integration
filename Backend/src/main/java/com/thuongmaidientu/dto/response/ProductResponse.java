@@ -110,6 +110,8 @@ public class ProductResponse {
 
     private Map<String, Object> specs;
 
-    private List<CommentProductResponse> listcomment = new ArrayList<>();
+    private List<ProductRatingSumary> ratingSumary;
+
+    // private List<CommentProductResponse> listcomment = new ArrayList<>();
 
 }

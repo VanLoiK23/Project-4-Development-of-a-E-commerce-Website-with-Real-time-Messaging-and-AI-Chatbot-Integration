@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+
+google-services.json
+
+my-application-b6114-firebase-adminsdk-fbsvc-d4b98a4ec2.json

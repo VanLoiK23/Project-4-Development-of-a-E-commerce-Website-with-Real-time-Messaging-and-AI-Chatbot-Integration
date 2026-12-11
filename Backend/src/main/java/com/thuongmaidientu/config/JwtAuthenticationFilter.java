@@ -53,30 +53,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String email = jwtProvider.getEmailFromToken(token);
 
-                if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                    Optional<UserEntity> userOpt = userRepository.findByEmail(email);
+                // if (SecurityContextHolder.getContext().getAuthentication() == null) { // bug giữ session cũ sau khi logout do ko nhận jwt mới
+                Optional<UserEntity> userOpt = userRepository.findByEmail(email);
 
-                    if (userOpt.isPresent()) {
-                        UserEntity user = userOpt.get();
+                if (userOpt.isPresent()) {
+                    UserEntity user = userOpt.get();
 
-                        if (user.getStatus().equals(AccountStatus.ACTIVE)) {
-                            List<SimpleGrantedAuthority> authorities = List
-                                    .of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+                    if (user.getStatus().equals(AccountStatus.ACTIVE)) {
+                        List<SimpleGrantedAuthority> authorities = List
+                                .of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 
-                            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                                    user.getEmail(),
-                                    null,
-                                    authorities);
-                            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                                user.getEmail(),
+                                null,
+                                authorities);
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                            SecurityContextHolder.getContext().setAuthentication(authentication);
-                        } else {
-                            log.warn("Tai khoan {} da bi khoa, tu choi xac thuc.", email);
-                            writeUnauthorizedResponse(response, "Account is locked");
-                            return;
-                        }
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    } else {
+                        log.warn("Tai khoan {} da bi khoa, tu choi xac thuc.", email);
+                        writeUnauthorizedResponse(response, "Account is locked");
+                        return;
                     }
                 }
+                // }
             }
         } catch (ExpiredJwtException ex) {
             log.warn("JWT het han: {}", ex.getMessage());

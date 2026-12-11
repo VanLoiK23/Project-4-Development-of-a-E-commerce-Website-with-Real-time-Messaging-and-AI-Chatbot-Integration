@@ -403,7 +403,7 @@ public class PaymentServiceImpl implements PaymentService {
     private String buildPaymentGatewayUrl(String paymentMethod, PhieuXuatEntity order) {
         return switch (paymentMethod.toUpperCase()) {
             case "VNPAY" -> vnPayService.createPaymentUrl(order, "127.0.0.1");
-            case "MOMO", "MOMO_ATM", "MOMO_VISA", "MOMO_CC" -> momoService.createPaymentUrl(order, "captureWallet");
+            case "MOMO", "MOMO_ATM", "MOMO_VISA", "MOMO_CC" -> momoService.createPaymentUrl(order, "payWithATM");
             default -> throw new IllegalArgumentException("Phương thức thanh toán chưa hỗ trợ: " + paymentMethod);
         };
     }

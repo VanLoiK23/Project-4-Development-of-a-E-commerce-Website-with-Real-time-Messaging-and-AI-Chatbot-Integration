@@ -1,5 +1,6 @@
 import { AspectScore, SentimentType } from "./absa";
 import { PricePreset, FilterOptions } from "@/constants/filters";
+import { ProductRatingSumary } from "./product-detail";
 
 export type { PricePreset, FilterOptions };
 
@@ -54,4 +55,5 @@ export interface Product {
   collections: string[];
   variants: StorageVariant[];
   inStock: boolean;
+  ratingSumary: ProductRatingSumary[];
 }

@@ -3,6 +3,9 @@ package com.thuongmaidientu.service;
 import com.thuongmaidientu.dto.request.LoginRequest;
 import com.thuongmaidientu.dto.request.RegisterRequest;
 import com.thuongmaidientu.dto.request.UpdateAccountProfileRequest;
+
+import java.util.Map;
+
 import com.thuongmaidientu.dto.request.ChangePasswordRequest;
 import com.thuongmaidientu.dto.response.AccountResponse;
 import com.thuongmaidientu.dto.response.LoginResponse;
@@ -36,4 +39,8 @@ public interface AuthService {
     boolean generateTokenAndSendMailReset(String email);
 
     boolean resetPassword(String token, String password);
+
+    void savePushToken(Map<String, String> request, String email);
+
+    void deletePushTokenByEmail(String email);
 }

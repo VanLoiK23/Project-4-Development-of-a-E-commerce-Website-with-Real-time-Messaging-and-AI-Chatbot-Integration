@@ -17,11 +17,14 @@ import com.thuongmaidientu.dto.request.OrderFilter;
 import com.thuongmaidientu.dto.response.OrderDetailResponse;
 import com.thuongmaidientu.dto.response.PhieuXuatResponse;
 import com.thuongmaidientu.entity.PhieuXuatEntity;
+import com.thuongmaidientu.entity.UserEntity;
 import com.thuongmaidientu.exception.InvalidOperationException;
 import com.thuongmaidientu.exception.ResourceNotFoundException;
 import com.thuongmaidientu.mapper.PhieuXuatMapper;
 import com.thuongmaidientu.repository.PhieuXuatRepository;
+import com.thuongmaidientu.repository.UserRepository;
 import com.thuongmaidientu.service.AdminOrderService;
+import com.thuongmaidientu.service.ExpoPushService;
 import com.thuongmaidientu.service.PaymentService;
 import com.thuongmaidientu.service.PhieuXuatService;
 import com.thuongmaidientu.service.spec.PhieuXuatSpecifications;
@@ -60,6 +63,8 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private final PhieuXuatMapper phieuXuatMapper;
     private final OrderStatusMapping orderStatusMapping;
     private final OrderWordExporter orderWordExporter;
+    private final UserRepository userRepository;
+    private final ExpoPushService expoPushService;
 
     @Override
     @Transactional(readOnly = true)
@@ -125,7 +130,13 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         if (newStatus == DELIVERED && isCod(order)) {
             order.setStatusPayment(PaymentStatus.COMPLETED);
         }
-        return phieuXuatMapper.toResponse(phieuXuatRepository.save(order));
+
+        PhieuXuatEntity saved = phieuXuatRepository.save(order);
+
+        // Gửi thông báo đẩy cho khách hàng
+        notifyOrderStatus(saved, newStatus);
+
+        return phieuXuatMapper.toResponse(saved);
     }
 
     @Override
@@ -146,6 +157,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         order.setStatus(CANCELLED_BY_STORE);
         order.setFeeback(clip(isBlank(reason) ? "Cửa hàng hủy đơn" : reason.trim()));
 
+        notifyOrderStatus(order, CANCELLED_BY_STORE);
         paymentService.restoreStock(order);
         return phieuXuatMapper.toResponse(phieuXuatRepository.save(order));
     }
@@ -160,6 +172,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
         order.setStatus(CANCELLED);
 
+        notifyOrderStatus(order, CANCELLED);
         paymentService.restoreStock(order);
         return phieuXuatMapper.toResponse(phieuXuatRepository.save(order));
     }
@@ -176,8 +189,48 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
 
         order.setStatus(PENDING);
+
+        notifyOrderStatus(order, 5);
         order.setFeeback(clip("Từ chối hủy: " + (isBlank(reason) ? "Đơn hàng đang được xử lý" : reason.trim())));
         return phieuXuatMapper.toResponse(phieuXuatRepository.save(order));
+    }
+
+    private void notifyOrderStatus(PhieuXuatEntity order, int status) {
+        var customer = order.getKhachHangMua();
+        if (customer == null) {
+            return;
+        }
+        UserEntity user = userRepository.findByEmail(customer.getEmail()).orElse(null);
+
+        if (user == null || user.getExpoPushToken() == null) {
+            return;
+        }
+
+        String title = "Đơn hàng #" + order.getId() + " - " + label(status);
+        String body = buildOrderStatusMessage(order.getId(), status);
+
+        expoPushService.sendNotification(
+                user.getExpoPushToken(),
+                title,
+                body,
+                "order-updates",
+                Map.of(
+                        "type", "order",
+                        "orderId", order.getId(),
+                        "status", status));
+    }
+
+    private String buildOrderStatusMessage(int orderId, int status) {
+        return switch (status) {
+            case 1 -> "Đơn hàng #" + orderId + " đã được xác nhận và đang chuẩn bị hàng.";
+            case 2 -> "Đơn hàng #" + orderId + " đang được bàn giao cho đơn vị vận chuyển.";
+            case 3 -> "Đơn hàng #" + orderId + " đang trên đường giao đến bạn. Vui lòng chú ý điện thoại.";
+            case 4 -> "Đơn hàng #" + orderId + " đã giao thành công. Cảm ơn bạn đã mua sắm!";
+            case -1 -> "Đơn hàng #" + orderId + " đã bị hủy bởi cửa hàng.";
+            case -2 -> "Yêu cầu hủy đơn hàng #" + orderId + " của bạn đang được xử lý.";
+            case -3 -> "Đơn hàng #" + orderId + " đã được hủy thành công.";
+            default -> "Đơn hàng #" + orderId + " vừa được cập nhật trạng thái mới.";
+        };
     }
 
     @Override

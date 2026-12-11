@@ -15,7 +15,6 @@ import {
   transformProductResponse,
   getColorSwatchClass,
 } from "@/lib/adapters/product";
-import { MOCK_PRODUCTS } from "@/mocks/home";
 import axiosInstance from "@/utils/axios.customize";
 
 export interface ProductsData {
@@ -67,11 +66,11 @@ export async function getProductsData(
     return {
       ok: true,
       data: {
-        products: MOCK_PRODUCTS,
+        products: [],
         filterOptions: FILTER_OPTIONS,
         page: 0,
         totalPages: 1,
-        totalElements: MOCK_PRODUCTS.length,
+        totalElements: 0,
       },
     };
   }
@@ -256,15 +255,15 @@ export function transformProductDetail(res: any, slugFallback: string): ProductD
     };
   });
 
-  const rawComments: any[] = Array.isArray(res.listcomment) ? res.listcomment : [];
-  const comments: ProductReview[] = rawComments.map((c, i) => transformCommentItem(c, i));
+  // const rawComments: any[] = Array.isArray(res.listcomment) ? res.listcomment : [];
+  // const comments: ProductReview[] = rawComments.map((c, i) => transformCommentItem(c, i));
 
   return {
     ...baseProduct,
     hinhAnh: rawHinhAnh,
     images: parsedImages,
     rawVariants,
-    comments,
+    // comments,
     sortDesc: res.sortDesc || res.promo || "",
     detail: res.detail || "",
     diemTrungBinhSao: typeof res.diemTrungBinhSao === "number" ? res.diemTrungBinhSao : baseProduct.absaOverall.score,
@@ -495,54 +494,6 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
           inStock: true,
         },
       ],
-      comments: [
-        {
-          id: 1,
-          userName: "Bé BA",
-          rate: 5.0,
-          verified: true,
-          hasMedia: false,
-          helpfulCount: 4,
-          variantLabel: "256GB - Màu xám",
-          createdAt: "2 tuần trước",
-          content: "Dùng ok, sẽ giới thiệu cho bạn bè",
-          aspects: [
-            { aspect: "Hiệu năng", label: "Siêu mạnh mẽ", score: 5, sentiment: "POSITIVE" },
-            { aspect: "Thời lượng pin", label: "Cực khủng", score: 5, sentiment: "POSITIVE" },
-            { aspect: "Chất lượng camera", label: "Chụp đẹp, chuyên nghiệp", score: 5, sentiment: "POSITIVE" },
-          ],
-        },
-        {
-          id: 2,
-          userName: "Nguyễn Tuấn Kiệt",
-          rate: 5.0,
-          verified: true,
-          hasMedia: false,
-          helpfulCount: 2,
-          variantLabel: "512GB - Đen Phantom",
-          createdAt: "3 tuần trước",
-          content: "Máy cầm rất đầm tay, màn hình 120Hz vuốt cực mượt. Bút S-Pen ghi chú nhanh rất tiện.",
-          aspects: [
-            { aspect: "Hiệu năng", label: "Cân mọi tác vụ", score: 5, sentiment: "POSITIVE" },
-            { aspect: "Màn hình", label: "Sắc nét rực rỡ", score: 5, sentiment: "POSITIVE" },
-          ],
-        },
-        {
-          id: 3,
-          userName: "Lê Hoàng Yến",
-          rate: 5.0,
-          verified: true,
-          hasMedia: false,
-          helpfulCount: 1,
-          variantLabel: "256GB - Màu kem",
-          createdAt: "1 tháng trước",
-          content: "Màu kem bên ngoài đẹp hơn trong hình nhiều. Camera zoom 10x 100x đỉnh chóp đi concert bắt nét siêu đỉnh.",
-          aspects: [
-            { aspect: "Chất lượng camera", label: "Zoom cực đỉnh", score: 5, sentiment: "POSITIVE" },
-            { aspect: "Thiết kế & Hoàn thiện", label: "Sang trọng", score: 5, sentiment: "POSITIVE" },
-          ],
-        },
-      ],
       // Specs matching Image 2
       os: "Android 15",
       chipset: "Snapdragon 685 8 nhân",
@@ -552,6 +503,7 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
       availableStorage: 222,
       batteryMah: 5000,
       chargeW: 45,
+      ratingSumary: [],
       chargingTech: "Sạc siêu nhanh (từ 45W), Sạc không dây, Sạc ngược không dây",
       screenInch: 6.8,
       resolutionW: 1440,
@@ -596,6 +548,7 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
       "/images/phones/samsung-galaxy-s24-ultra.webp",
       "/images/phones/xiaomi-14-ultra.webp",
     ],
+    ratingSumary: [],
     price: 34990000,
     originalPrice: 36990000,
     discountPercent: 5,
@@ -740,54 +693,6 @@ export function createFallbackProductDetail(slug: string): ProductDetailData {
         inStock: true,
       },
     ],
-    comments: [
-      {
-        id: 1,
-        userName: "Bé BA",
-        rate: 5.0,
-        verified: true,
-        hasMedia: false,
-        helpfulCount: 5,
-        variantLabel: "256GB - Titan sa mạc",
-        createdAt: "2 tuần trước",
-        content: "Dùng ok, sẽ giới thiệu cho bạn bè",
-        aspects: [
-          { aspect: "Hiệu năng", label: "Siêu mạnh mẽ", score: 5, sentiment: "POSITIVE" },
-          { aspect: "Thời lượng pin", label: "Cực khủng", score: 5, sentiment: "POSITIVE" },
-          { aspect: "Chất lượng camera", label: "Chụp đẹp, chuyên nghiệp", score: 5, sentiment: "POSITIVE" },
-        ],
-      },
-      {
-        id: 2,
-        userName: "Trần Bảo Nam",
-        rate: 5.0,
-        verified: true,
-        hasMedia: false,
-        helpfulCount: 3,
-        variantLabel: "256GB - Titan tự nhiên",
-        createdAt: "1 tháng trước",
-        content: "Màu Titan sa mạc quá đẹp, nút Camera Control chụp ảnh nhanh rất tiện. Pin trâu hơn bản cũ nhiều.",
-        aspects: [
-          { aspect: "Thời lượng pin", label: "Xem video 33h", score: 5, sentiment: "POSITIVE" },
-          { aspect: "Chất lượng camera", label: "Camera Control tiện lợi", score: 5, sentiment: "POSITIVE" },
-        ],
-      },
-      {
-        id: 3,
-        userName: "Vũ Khánh Linh",
-        rate: 5.0,
-        verified: true,
-        hasMedia: false,
-        helpfulCount: 2,
-        variantLabel: "512GB - Titan đen",
-        createdAt: "3 tuần trước",
-        content: "Máy nhẹ hơn mong đợi nhờ khung Titan, màn hình viền siêu mỏng nhìn rất sướng mắt.",
-        aspects: [
-          { aspect: "Màn hình", label: "Viền siêu mỏng", score: 5, sentiment: "POSITIVE" },
-          { aspect: "Thiết kế & Chất liệu", label: "Titan cao cấp", score: 5, sentiment: "POSITIVE" },
-        ],
-      },
-    ],
     os: "iOS 18",
     chipset: "Apple A18 Pro 6 nhân",
     cpuSpeed: "2 nhân hiệu năng cao & 4 nhân tiết kiệm điện",
@@ -855,9 +760,12 @@ export async function getRelatedProducts(
   limit: number = 4
 ): Promise<Product[]> {
   const res = await getProductsData();
-  const all = res.ok ? res.data.products : MOCK_PRODUCTS;
+  const all = res.ok ? res.data.products : [];
 
-  // Filter out current product
+  if (all.length == 0) {
+    return [];
+  }
+
   const others = all.filter((p) => p.slug !== currentSlug);
 
   if (brand) {

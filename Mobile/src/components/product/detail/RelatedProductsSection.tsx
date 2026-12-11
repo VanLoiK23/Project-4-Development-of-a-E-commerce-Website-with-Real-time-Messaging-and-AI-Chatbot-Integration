@@ -8,9 +8,8 @@ import {
 } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { useRouter, type Href } from "expo-router";
-import { Icon } from "@/components/ui/Icon";
 import { Product } from "@/types/product";
-import { ProductCard } from "./ProductCard";
+import { ProductCard } from "@/components/product/ProductCard";
 import { cn } from "@/lib/utils";
 
 interface RelatedProductsSectionProps {
@@ -45,7 +44,7 @@ export function RelatedProductsSection({
       : "/products";
 
   return (
-    <View className={cn("space-y-5 pt-6", className)}>
+    <View className={cn("gap-5 pt-4", className)}>
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1">
           <Text className="text-xl font-bold text-ink">
@@ -58,10 +57,11 @@ export function RelatedProductsSection({
         <Pressable
           onPress={() => router.push(seeAllUrl as Href)}
           accessibilityRole="link"
+          hitSlop={6}
           className="flex-row items-center gap-1.5"
         >
           <Text className="text-xs font-semibold text-brand">Xem tất cả</Text>
-          <Icon icon={ArrowRight} size={16} className="text-brand" />
+          <ArrowRight size={16} color="#1E1E24" />
         </Pressable>
       </View>
 
@@ -96,15 +96,7 @@ export function RelatedProductsSection({
                 marginBottom: 12,
               }}
             >
-              <ProductCard
-                product={product}
-                onPress={() =>
-                  router.push({
-                    pathname: "/products/[slug]",
-                    params: { slug: product.slug },
-                  })
-                }
-              />
+              <ProductCard product={product} className="flex-1" />
             </View>
           ))}
         </View>

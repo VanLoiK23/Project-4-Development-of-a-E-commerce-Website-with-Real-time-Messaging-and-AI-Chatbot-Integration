@@ -137,7 +137,7 @@ export default function CustomerTabsLayout() {
         <Tabs.Screen
           name="chat"
           options={{
-            title: "Trợ lý AI",
+            title: "Tư vấn",
             tabBarIcon: ({ focused, color, size }) => (
               <ActiveCircleTabIcon
                 focused={focused}
@@ -162,6 +162,21 @@ export default function CustomerTabsLayout() {
             ),
           }}
         />
+        {/* <Tabs.Screen
+          name="chat-admin"
+          options={{
+            href: null,
+            headerShown: false,
+            tabBarStyle: { display: "none" },
+          }}
+        /> */}
+        {/* <Tabs.Screen
+          name="chat-admin"
+          options={{
+            href: null,
+            headerShown: false,
+          }}
+        /> */}
       </Tabs>
 
       <CompareBar bottomOffset={64 + insets.bottom + 8} />

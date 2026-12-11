@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   PackagePlus,
@@ -47,6 +48,12 @@ export function AdminProductsView({
   title = "Quản lý sản phẩm",
   subtitle = "Quản lý danh mục điện thoại, phiên bản cấu hình, trạng thái kinh doanh, lập phiếu nhập kho và thùng rác sản phẩm.",
 }: AdminProductsViewProps) {
+  const searchParams = useSearchParams();
+  const initialKeywordParam = searchParams.get("keyword") ?? "";
+  const initialStatusParam = searchParams.get("status") ?? "";
+  const initialInStockParam = searchParams.get("inStock") ?? "";
+  const lowStockParam = searchParams.get("lowStock");
+
   const { auth, isAppLoading } = useAuth();
   const isAdminUser =
     auth.isAuthenticated && auth.user?.role?.toLowerCase() === "admin";
@@ -56,10 +63,15 @@ export function AdminProductsView({
     useState<Exclude<AdminProductTrashMode, "all">>("active");
 
   // Filter & Pagination State
-  const [keywordInput, setKeywordInput] = useState("");
-  const [debouncedKeyword, setDebouncedKeyword] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [inStockFilter, setInStockFilter] = useState("");
+  const [keywordInput, setKeywordInput] = useState(initialKeywordParam);
+  const [debouncedKeyword, setDebouncedKeyword] = useState(
+    initialKeywordParam.trim()
+  );
+  const [statusFilter, setStatusFilter] = useState(initialStatusParam);
+  const [inStockFilter, setInStockFilter] = useState(initialInStockParam);
+  const [showLowStockBanner, setShowLowStockBanner] = useState(
+    Boolean(lowStockParam)
+  );
   const [sort, setSort] = useState<AdminProductSort>("newest");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
@@ -531,6 +543,40 @@ export function AdminProductsView({
       />
 
       {/* Data Table & Pagination */}
+      {showLowStockBanner && (
+        <Alert
+          variant="warn"
+          title={`Kiểm tra sản phẩm có phiên bản sắp hết kho (≤ ${lowStockParam} máy)`}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs sm:text-sm">
+              Đang hiển thị các sản phẩm đang bán. Bạn có thể lọc nhanh sản phẩm đã hết hàng hoàn toàn hoặc kiểm tra cột tồn kho và lập phiếu nhập hàng trực tiếp.
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setInStockFilter("false");
+                  setPage(0);
+                }}
+              >
+                Lọc sản phẩm hết hàng
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowLowStockBanner(false)}
+              >
+                Ẩn thông báo
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      )}
+
       <AdminProductTable
         viewMode={viewMode}
         products={products}

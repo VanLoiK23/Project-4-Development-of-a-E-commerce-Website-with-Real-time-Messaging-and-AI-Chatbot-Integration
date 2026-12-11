@@ -4,12 +4,16 @@ import {
   ProductFilterState,
   buildProductQuery,
 } from "@/constants/filters";
-import { transformProductPage } from "@/lib/adapters/product";
+import {
+  getColorSwatchClass,
+  transformProductPage,
+} from "@/lib/adapters/product";
 import { MOCK_PRODUCTS } from "@/mocks/home";
 import { Product, SpecsFilter, StorageVariant, FilterOptions, } from "@/types/product";
 import { formatDate } from "@/lib/formatters";
 import {
   ProductDetailData,
+  ProductRatingSumary,
   ProductReview,
   ReviewAspectTag,
 } from "@/types/product-detail";
@@ -185,6 +189,7 @@ interface ProductDetailApiResponse {
   stereoSpeaker?: boolean | null;
   headphoneJack?: boolean | null;
   specs?: Record<string, unknown> | null;
+  ratingSumary?: ProductRatingSumary[] | [];
 }
 
 interface ProductPageApiResponse {
@@ -266,7 +271,9 @@ function mapSentiment(value: unknown): { sentiment: SentimentType; label: string
 }
 
 function mapAspectName(value: string): string {
-  switch (value.trim().toUpperCase()) {
+  const upper = value.trim().toUpperCase();
+  if (upper.startsWith("AUDIO")) return "Tính năng";
+  switch (upper) {
     case "SCREEN":
       return "Màn hình";
     case "PERFORMANCE":
@@ -398,12 +405,9 @@ function toProductDetailData(product: ProductDetailApiResponse): ProductDetailDa
   const imageList = (product.hinhAnh ?? "")
     .split(",")
     .map((image) => image.trim())
-    .filter(
-      (image) =>
-        image.startsWith("http://") ||
-        image.startsWith("https://") ||
-        image.startsWith("/"),
-    );
+    .filter((image) => Boolean(image));
+  const ratingSumary = product.ratingSumary ?? [];
+
   const image = product.image || imageList[0] || "";
   const sourceVariants = product.variants ?? [];
   const rawVariants = sourceVariants.map((variant, index) => {
@@ -502,8 +506,8 @@ function toProductDetailData(product: ProductDetailApiResponse): ProductDetailDa
         : undefined,
   };
   const sentiment = product.absaOverall?.sentiment;
-  const numberOfReviews = product.reviewCount ?? 0;
-  const absaScore = product.absaOverall?.score ?? 4.5;
+  const numberOfReviews = Number(product.reviewCount ?? 0);
+  const absaScore = Number(product.absaOverall?.score ?? 4.5);
   const keySpecs = product.keySpecs?.length
     ? product.keySpecs
     : [
@@ -546,9 +550,10 @@ function toProductDetailData(product: ProductDetailApiResponse): ProductDetailDa
     rawVariants,
     sortDesc: product.sortDesc ?? undefined,
     detail: product.detail ?? undefined,
-    diemTrungBinhSao: product.diemTrungBinhSao ?? absaScore,
+    diemTrungBinhSao: Number(product.diemTrungBinhSao ?? absaScore),
     tongSao: product.tongSao ?? undefined,
-    comments: (product.listcomment ?? []).map(toProductReview),
+    // comments: (product.listcomment ?? []).map(toProductReview),
+    ratingSumary: product.ratingSumary || [],
     stockQuantity: product.stockQuantity ?? 0,
     highlights:
       product.highlights ?? readSpecStringArray(specs, "special_features") ?? [],
@@ -613,13 +618,8 @@ export async function getRelatedProducts(
   limit = 4,
 ): Promise<Product[]> {
   const response = await axiosClient.get<ProductPageApiResponse>("/products");
-  const content =
-    response.data._embedded?.productResponseList ??
-    response.data.content ??
-    [];
-  const others = content
-    .map(toProductDetailData)
-    .filter((product) => product.slug !== currentSlug);
+  const parsed = transformProductPage(response.data).products;
+  const others = parsed.filter((product) => product.slug !== currentSlug);
   const sameBrand = brand
     ? others.filter(
       (product) => product.brand.toLowerCase() === brand.toLowerCase(),
@@ -673,14 +673,4 @@ export async function getProductReviews(options: {
   }
 }
 
-function getColorSwatchClass(colorName: string): string {
-  const lower = colorName.toLowerCase();
-  if (lower.includes("đen") || lower.includes("black")) return "bg-slate-900";
-  if (lower.includes("trắng") || lower.includes("white")) return "bg-white";
-  if (lower.includes("xanh") || lower.includes("blue")) return "bg-blue-600";
-  if (lower.includes("vàng") || lower.includes("gold")) return "bg-amber-400";
-  if (lower.includes("tím") || lower.includes("purple")) return "bg-purple-600";
-  if (lower.includes("đỏ") || lower.includes("red")) return "bg-rose-600";
-  if (lower.includes("hồng") || lower.includes("pink")) return "bg-pink-300";
-  return "bg-slate-400";
-}
+

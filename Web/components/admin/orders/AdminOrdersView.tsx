@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Archive,
   ArrowLeft,
@@ -55,6 +56,15 @@ export function AdminOrdersView({
   title = "Quản lý đơn hàng",
   subtitle = "Theo dõi đơn đặt hàng, duyệt xử lý, cập nhật trạng thái giao vận, xử lý yêu cầu hủy, lưu trữ và xuất phiếu Word.",
 }: AdminOrdersViewProps) {
+  const searchParams = useSearchParams();
+  const initialStatusParam = searchParams.get("status") ?? "";
+  const initialCodeCartParam = searchParams.get("codeCart") ?? "";
+  const rawOrderIdParam = searchParams.get("orderId");
+  const parsedOrderIdParam =
+    rawOrderIdParam && /^\d+$/.test(rawOrderIdParam)
+      ? Number(rawOrderIdParam)
+      : null;
+
   const { auth, isAppLoading } = useAuth();
   const isAdminUser =
     auth.isAuthenticated && auth.user?.role?.toLowerCase() === "admin";
@@ -63,9 +73,11 @@ export function AdminOrdersView({
   const [viewMode, setViewMode] = useState<AdminOrderViewMode>("active");
 
   // OrderFilter State
-  const [codeCartInput, setCodeCartInput] = useState("");
-  const [debouncedCodeCart, setDebouncedCodeCart] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [codeCartInput, setCodeCartInput] = useState(initialCodeCartParam);
+  const [debouncedCodeCart, setDebouncedCodeCart] = useState(
+    initialCodeCartParam.trim()
+  );
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatusParam);
   const [timeRange, setTimeRange] = useState<OrderTimeRange | "">("");
   const [sortBy, setSortBy] = useState<AdminOrderSortField>("thoiGian");
   const [direction, setDirection] = useState<SortDirection>("desc");
@@ -88,7 +100,9 @@ export function AdminOrdersView({
   // Per-row & Modal Operation State
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
   const [exportingOrderId, setExportingOrderId] = useState<number | null>(null);
-  const [detailOrderId, setDetailOrderId] = useState<number | null>(null);
+  const [detailOrderId, setDetailOrderId] = useState<number | null>(
+    parsedOrderIdParam
+  );
   const [detailReloadSignal, setDetailReloadSignal] = useState(0);
 
   const [reasonModal, setReasonModal] = useState<{

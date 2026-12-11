@@ -46,7 +46,7 @@ const CartContext = createContext<CartContextValue>({
   removeItem: async () => ({ ok: false, message: "CartContext not initialized" }),
   clearCart: async () => ({ ok: false, message: "CartContext not initialized" }),
   refreshCart: async () => null,
-  refreshCount: async () => {},
+  refreshCount: async () => { },
 });
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -65,7 +65,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (res.ok && res.data) {
       setCartCount(res.data.count ?? 0);
     }
-  }, [auth.isAuthenticated]);
+  }, [auth.isAuthenticated, auth.user?.id]);
 
   const refreshCart = useCallback(async (): Promise<CartResponse | null> => {
     if (!auth.isAuthenticated) {
@@ -86,7 +86,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [auth.isAuthenticated]);
+  }, [auth.isAuthenticated, auth.user?.id]);
 
   useEffect(() => {
     if (isAppLoading) return;
@@ -97,7 +97,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCart(null);
       setCartCount(0);
     }
-  }, [auth.isAuthenticated, isAppLoading, refreshCount]);
+  }, [auth.isAuthenticated, auth.user?.id, isAppLoading, refreshCount]);
 
   const addToCart = useCallback(
     async (maPhienBanSp: number, soluong = 1): Promise<CartActionResult> => {
@@ -128,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setIsUpdating(false);
       }
     },
-    [auth.isAuthenticated]
+    [auth.isAuthenticated, auth.user?.id]
   );
 
   const updateQuantity = useCallback(
@@ -150,7 +150,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setIsUpdating(false);
       }
     },
-    [auth.isAuthenticated]
+    [auth.isAuthenticated, auth.user?.id]
   );
 
   const removeItem = useCallback(
@@ -176,7 +176,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setIsUpdating(false);
       }
     },
-    [auth.isAuthenticated]
+    [auth.isAuthenticated, auth.user?.id]
   );
 
   const clearCart = useCallback(async (): Promise<CartActionResult> => {
@@ -200,7 +200,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsUpdating(false);
     }
-  }, [auth.isAuthenticated]);
+  }, [auth.isAuthenticated, auth.user?.id]);
 
   return (
     <CartContext.Provider

@@ -13,8 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.thuongmaidientu.dto.ProductDTO;
+import com.thuongmaidientu.dto.response.ProductRatingSumary;
 import com.thuongmaidientu.entity.PhieuXuatEntity;
 import com.thuongmaidientu.entity.ProductEntity;
+import com.thuongmaidientu.projection.ProductRatingSumaryProjection;
 
 import jakarta.transaction.Transactional;
 
@@ -296,4 +298,18 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>, J
 			WHERE p.id = :id AND p.trash = 'active' AND p.status = 1
 			""")
 	Optional<ProductEntity> findActiveRecommendationProductById(@Param("id") Integer id);
+
+	@Query(value = """
+			SELECT
+			    c.rate::INTEGER AS rate,
+			    COUNT(*) AS number
+			FROM comment_and_rate c
+			JOIN sanpham p ON p.masp = c.id_sp
+			WHERE p.alias = :alias
+			GROUP BY c.rate::INTEGER
+			ORDER BY rate DESC
+			""", nativeQuery = true)
+	List<ProductRatingSumaryProjection> getProductRatingSummary(
+			@Param("alias") String alias);
+
 }

@@ -30,7 +30,9 @@ import com.thuongmaidientu.repository.MomoRepository;
 import com.thuongmaidientu.service.MomoService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MomoServiceImpl implements MomoService {
@@ -111,6 +113,11 @@ public class MomoServiceImpl implements MomoService {
 				.build();
 		RestTemplate restTemplate = new RestTemplate(new JdkClientHttpRequestFactory(httpClient));
 
+		log.info(
+				"[MoMo Create] endpoint={}, orderId={}, requestId={}, amount={}, requestType={}, ipnUrl={}, redirectUrl={}",
+				endpoint, orderId, requestId, amount, requestType, ipnUrl, redirectUrl);
+		log.debug("[MoMo Create] rawHash={}, signature={}, payload={}", rawHash, signature, payload);
+
 		ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
 				endpoint,
 				HttpMethod.POST,
@@ -119,6 +126,7 @@ public class MomoServiceImpl implements MomoService {
 				});
 
 		Map<String, Object> body = response.getBody();
+		log.info("[MoMo Create Response] status={}, body={}", response.getStatusCode(), body);
 
 		if (body != null && body.get("payUrl") != null) {
 			return body.get("payUrl").toString();
@@ -149,7 +157,12 @@ public class MomoServiceImpl implements MomoService {
 				+ "&transId=" + payload.getOrDefault("transId", "");
 
 		String calculatedSignature = hmacSHA256(secretKey, rawHash);
-		return calculatedSignature.equalsIgnoreCase(receivedSignature);
+		boolean matched = calculatedSignature.equalsIgnoreCase(receivedSignature);
+		if (!matched) {
+			log.warn("[MoMo IPN] Signature mismatch for orderId={}, received={}, calculated={}, rawHash={}",
+					payload.get("orderId"), receivedSignature, calculatedSignature, rawHash);
+		}
+		return matched;
 	}
 
 	private String hmacSHA256(String key, String data) {

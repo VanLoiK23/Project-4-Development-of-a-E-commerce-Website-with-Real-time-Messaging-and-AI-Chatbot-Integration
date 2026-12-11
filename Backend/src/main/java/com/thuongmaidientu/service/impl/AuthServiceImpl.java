@@ -5,11 +5,13 @@ import java.sql.Date;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -377,4 +379,25 @@ public class AuthServiceImpl implements AuthService {
         return true;
     }
 
+    @Override
+    public void savePushToken(Map<String, String> request, String email) {
+        String pushToken = request.get("pushToken");
+        if (pushToken == null || pushToken.isBlank()) {
+            throw new IllegalArgumentException("Token không hợp lệ");
+        }
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng"));
+
+        user.setExpoPushToken(pushToken);
+        userRepository.save(user);
+    }
+
+    @Override
+    public void deletePushTokenByEmail(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            user.setExpoPushToken(null);
+            userRepository.save(user);
+        });
+    }
 }

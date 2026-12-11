@@ -15,9 +15,11 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CheckCircle2,
+  ChevronRight,
   LogIn,
   LogOut,
   Mail,
+  Package,
   ShieldCheck,
   User as UserIcon,
   UserPlus,
@@ -101,7 +103,6 @@ export default function ProfileScreen() {
             </View>
           ) : auth.isAuthenticated && auth.user ? (
             <View className="gap-4">
-              {/* Account information */}
               <View className="bg-surface rounded-2xl border border-line p-5 gap-4">
                 <View className="flex-row items-center gap-3.5">
                   <View className="w-14 h-14 rounded-full bg-brand items-center justify-center">
@@ -196,13 +197,33 @@ export default function ProfileScreen() {
                 </View>
               </View>
 
-              {/* Account section tabs */}
+              <Pressable
+                onPress={() => router.push("/orders" as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Quản lý đơn hàng"
+                className="bg-surface rounded-2xl border border-line p-4 flex-row items-center gap-3.5 active:bg-surface-subtle"
+              >
+                <View className="w-11 h-11 rounded-xl bg-brand items-center justify-center shrink-0">
+                  <Package size={21} color="#FFFFFF" strokeWidth={2} />
+                </View>
+
+                <View className="flex-1 min-w-0">
+                  <Text className="text-base font-bold text-ink">
+                    Quản lý đơn hàng
+                  </Text>
+                  <Text className="text-xs text-ink-2 mt-0.5" numberOfLines={1}>
+                    Theo dõi trạng thái, chi tiết, hủy đơn &amp; đánh giá
+                  </Text>
+                </View>
+
+                <ChevronRight size={20} color="#5A5D68" strokeWidth={2} />
+              </Pressable>
+
               <AccountSectionTabs
                 activeSection={activeSection}
                 onChange={setActiveSection}
               />
 
-              {/* Account content */}
               {activeSection === "profile" ? (
                 <AccountProfilePanel
                   onSwitchToPassword={() => setActiveSection("password")}
@@ -211,7 +232,6 @@ export default function ProfileScreen() {
                 <ChangePasswordPanel />
               )}
 
-              {/* Logout */}
               <Pressable
                 onPress={handleLogout}
                 accessibilityRole="button"

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { login } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { savePendingRegistration } from "@/lib/auth-pending";
+import { getPostLoginRoute } from "@/lib/auth-redirect";
 import { validateEmail } from "@/lib/validation";
 import {
   AuthAlert,
@@ -68,11 +69,8 @@ export default function LoginScreen() {
       if (res.ok) {
         await setSession(res.data);
 
-        if (params.next && params.next.startsWith("/")) {
-          router.replace(params.next as never);
-        } else {
-          router.replace("/(tabs)");
-        }
+        const destination = getPostLoginRoute(res.data, params.next);
+        router.replace(destination as never);
         return;
       }
 

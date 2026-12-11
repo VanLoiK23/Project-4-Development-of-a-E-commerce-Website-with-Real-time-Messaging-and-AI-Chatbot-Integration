@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { exchangeGoogleLoginCode } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
+import { getPostLoginRoute } from "@/lib/auth-redirect";
 import { AuthAlert, AuthBrandHeader, AuthButton } from "@/components/auth";
 
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
@@ -47,7 +48,8 @@ export default function GoogleLoginCallbackScreen() {
 
       await setSession(result.data);
       setStatusMessage("Đăng nhập thành công! Đang chuyển hướng...");
-      router.replace("/(tabs)");
+      const destination = getPostLoginRoute(result.data);
+      router.replace(destination as never);
     })();
   }, [params.code, params.error, router, setSession]);
 
